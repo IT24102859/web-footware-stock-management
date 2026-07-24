@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Feedback - Marketing Executive</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .sidebar {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .sidebar .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            border-radius: 8px;
+            margin: 2px 0;
+            transition: all 0.3s ease;
+        }
+        .sidebar .nav-link:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: white;
+            transform: translateX(5px);
+        }
+        .sidebar .nav-link.active {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+        .main-content {
+            background-color: #f8f9fa;
+            min-height: 100vh;
+        }
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        .btn {
+            border-radius: 8px;
+            font-weight: 500;
+        }
+        .badge {
+            border-radius: 20px;
+        }
+        .feedback-item {
+            border-left: 4px solid #667eea;
+            transition: all 0.3s ease;
+        }
+        .feedback-item:hover {
+            border-left-color: #764ba2;
+        }
+        .unread {
+            background-color: #f8f9ff;
+            border-left-color: #ffc107;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+                <div class="position-sticky pt-3">
+                    <div class="text-center mb-4">
+                        <h4 class="text-white">
+                            <i class="fas fa-shoe-prints me-2"></i>
+                            Footware Stock
+                        </h4>
+                    </div>
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/marketing-executive/dashboard}">
+                                <i class="fas fa-tachometer-alt me-2"></i>
+                                Dashboard
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/marketing-executive/promotions}">
+                                <i class="fas fa-tags me-2"></i>
+                                Promotions
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link active" th:href="@{/marketing-executive/feedback}">
+                                <i class="fas fa-comments me-2"></i>
+                                Customer Feedback
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <!-- Main content -->
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
+                <!-- Top Navigation -->
+                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                    <h1 class="h2">Customer Feedback</h1>
+                    <div class="btn-toolbar mb-2 mb-md-0">
+                        <div class="btn-group me-2">
+                            <span class="text-muted me-3">Welcome, User</span>
+                            <a class="btn btn-outline-danger" th:href="@{/logout}">
+                                <i class="fas fa-sign-out-alt me-1"></i>
+                                Logout
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Flash Messages -->
+                <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>
+                    <span th:text="${success}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-circle me-2"></i>
+                    <span th:text="${error}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+
+                <div class="row">
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-comments me-2"></i>
+                                    Customer Feedback
+                                </h5>
+                                <span class="badge bg-primary" th:text="${feedback.size()} + ' Total'">0 Total</span>
+                            </div>
+                            <div class="card-body">
+                                <div th:if="${feedback.empty}" class="text-center py-5">
+                                    <i class="fas fa-comment-slash fa-3x text-muted mb-3"></i>
+                                    <h5 class="text-muted">No Feedback Yet</h5>
+                                    <p class="text-muted">Customer feedback will appear here when submitted.</p>
+                                </div>
+                                <div th:unless="${feedback.empty}">
+                                    <div th:each="item : ${feedback}" class="card mb-3 feedback-item" th:classappend="${!item.read} ? 'unread' : ''">
+                                        <div class="card-body">
+                                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                                <div>
+                                                    <h6 class="mb-1">
+                                                        <i class="fas fa-user me-2"></i>
+                                                        Anonymous Customer
+                                                    </h6>
+                                                    <small class="text-muted">
+                                                        <i class="fas fa-clock me-1"></i>
+                                                        <span th:text="${#temporals.format(item.createdAt, 'yyyy-MM-dd HH:mm')}"></span>
+                                                    </small>
+                                                </div>
+                                                <div>
+                                                    <span class="badge" th:class="${item.read} ? 'bg-success' : 'bg-warning'"
+                                                          th:text="${item.read} ? 'Read' : 'Unread'"></span>
+                                                </div>
+                                            </div>
+                                            <p class="mb-2" th:text="${item.feedbackText}"></p>
+                                            
+                                            <!-- Response Section -->
+                                            <div th:if="${item.response != null}" class="mt-3 p-3 bg-light rounded">
+                                                <h6 class="text-primary mb-2">
+                                                    <i class="fas fa-reply me-2"></i>Your Response
+                                                </h6>
+                                                <p class="mb-1" th:text="${item.response}"></p>
+                                                <small class="text-muted">
+                                                    <i class="fas fa-clock me-1"></i>
+                                                    <span th:text="${#temporals.format(item.respondedAt, 'yyyy-MM-dd HH:mm')}"></span>
+                                                </small>
+                                            </div>
+                                            
+                                            <!-- Action Buttons -->
+                                            <div class="mt-3">
+                                                <button th:if="${!item.read}" class="btn btn-sm btn-outline-success me-2" 
+                                                        th:onclick="'markAsRead(' + ${item.id} + ')'">
+                                                    <i class="fas fa-check me-1"></i>Mark as Read
+                                                </button>
+                                                <button class="btn btn-sm btn-outline-primary" 
+                                                        th:onclick="'showResponseForm(' + ${item.id} + ')'">
+                                                    <i class="fas fa-reply me-1"></i>Respond
+                                                </button>
+                                            </div>
+                                            
+                                            <!-- Response Form (Hidden by default) -->
+                                            <div th:id="'responseForm_' + ${item.id}" class="mt-3" style="display: none;">
+                                                <form th:action="@{'/marketing-executive/feedback/respond/' + ${item.id}}" method="post">
+                                                    <div class="mb-2">
+                                                        <label class="form-label">Your Response:</label>
+                                                        <textarea class="form-control" name="response" rows="3" 
+                                                                  th:value="${item.response}" placeholder="Enter your response..."></textarea>
+                                                    </div>
+                                                    <div class="d-flex gap-2">
+                                                        <button type="submit" class="btn btn-sm btn-primary">
+                                                            <i class="fas fa-save me-1"></i>Send Response
+                                                        </button>
+                                                        <button type="button" class="btn btn-sm btn-secondary" 
+                                                                th:onclick="'hideResponseForm(' + ${item.id} + ')'">
+                                                            Cancel
+                                                        </button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function markAsRead(feedbackId) {
+            if (confirm('Mark this feedback as read?')) {
+                window.location.href = '/marketing-executive/feedback/read/' + feedbackId;
+            }
+        }
+        
+        function showResponseForm(feedbackId) {
+            document.getElementById('responseForm_' + feedbackId).style.display = 'block';
+        }
+        
+        function hideResponseForm(feedbackId) {
+            document.getElementById('responseForm_' + feedbackId).style.display = 'none';
+        }
+        
+        // Auto-hide alerts after 5 seconds
+        setTimeout(function() {
+            const alerts = document.querySelectorAll('.alert');
+            alerts.forEach(function(alert) {
+                const bsAlert = new bootstrap.Alert(alert);
+                bsAlert.close();
+            });
+        }, 5000);
+    </script>
+</body>
+</html>
+
+
+
+
+

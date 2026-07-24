@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Supplier - Shop Manager</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .sidebar {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .sidebar .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            border-radius: 8px;
+            margin: 2px 0;
+            transition: all 0.3s ease;
+        }
+        .sidebar .nav-link:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: white;
+            transform: translateX(5px);
+        }
+        .sidebar .nav-link.active {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+        .main-content {
+            background-color: #f8f9fa;
+            min-height: 100vh;
+        }
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        .btn {
+            border-radius: 8px;
+            font-weight: 500;
+        }
+        .form-control {
+            border-radius: 8px;
+        }
+        .form-label {
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+                <div class="position-sticky pt-3">
+                    <div class="text-center mb-4">
+                        <h4 class="text-white">
+                            <i class="fas fa-shoe-prints me-2"></i>
+                            Footware Stock
+                        </h4>
+                    </div>
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/shop-manager/dashboard}">
+                                <i class="fas fa-tachometer-alt me-2"></i>
+                                Dashboard
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/shop-manager/stocks}">
+                                <i class="fas fa-boxes me-2"></i>
+                                Stock Levels
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/shop-manager/low-stocks}">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                Low Stock Alerts
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link active" th:href="@{/shop-manager/suppliers}">
+                                <i class="fas fa-truck me-2"></i>
+                                Manage Suppliers
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/shop-manager/purchases}">
+                                <i class="fas fa-shopping-cart me-2"></i>
+                                Purchase Orders
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <!-- Main content -->
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
+                <!-- Top Navigation -->
+                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                    <h1 class="h2">Edit Supplier</h1>
+                    <div class="btn-toolbar mb-2 mb-md-0">
+                        <div class="btn-group me-2">
+                            <span class="text-muted me-3">Welcome, User</span>
+                            <a class="btn btn-outline-danger" th:href="@{/logout}">
+                                <i class="fas fa-sign-out-alt me-1"></i>
+                                Logout
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Flash Messages -->
+                <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>
+                    <span th:text="${success}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-circle me-2"></i>
+                    <span th:text="${error}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+
+                <!-- Edit Supplier Form -->
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-edit me-2"></i>
+                                    Edit Supplier Information
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <form th:action="@{/shop-manager/suppliers/update}" th:object="${supplier}" method="post">
+                                    <input type="hidden" th:field="*{id}">
+                                    <input type="hidden" th:field="*{supplierId}">
+                                    
+                                    <div class="row">
+                                        <!-- Supplier Name -->
+                                        <div class="col-md-6 mb-3">
+                                            <label for="supplierName" class="form-label">Supplier Name *</label>
+                                            <input type="text" class="form-control" id="supplierName" th:field="*{supplierName}" required>
+                                        </div>
+                                        
+                                        <!-- Contact Person -->
+                                        <div class="col-md-6 mb-3">
+                                            <label for="contactPerson" class="form-label">Contact Person</label>
+                                            <input type="text" class="form-control" id="contactPerson" th:field="*{contactPerson}">
+                                        </div>
+                                        
+                                        <!-- Email -->
+                                        <div class="col-md-6 mb-3">
+                                            <label for="email" class="form-label">Email Address *</label>
+                                            <input type="email" class="form-control" id="email" th:field="*{email}" required>
+                                        </div>
+                                        
+                                        <!-- Phone -->
+                                        <div class="col-md-6 mb-3">
+                                            <label for="phone" class="form-label">Phone Number *</label>
+                                            <input type="tel" class="form-control" id="phone" th:field="*{phone}" required>
+                                        </div>
+                                        
+                                        <!-- Address -->
+                                        <div class="col-12 mb-3">
+                                            <label for="address" class="form-label">Address</label>
+                                            <textarea class="form-control" id="address" th:field="*{address}" rows="2"></textarea>
+                                        </div>
+                                        
+                                        <!-- City -->
+                                        <div class="col-md-4 mb-3">
+                                            <label for="city" class="form-label">City</label>
+                                            <input type="text" class="form-control" id="city" th:field="*{city}">
+                                        </div>
+                                        
+                                        <!-- State -->
+                                        <div class="col-md-4 mb-3">
+                                            <label for="state" class="form-label">State</label>
+                                            <input type="text" class="form-control" id="state" th:field="*{state}">
+                                        </div>
+                                        
+                                        <!-- Zip Code -->
+                                        <div class="col-md-4 mb-3">
+                                            <label for="zipCode" class="form-label">Zip Code</label>
+                                            <input type="text" class="form-control" id="zipCode" th:field="*{zipCode}">
+                                        </div>
+                                        
+                                        <!-- Country -->
+                                        <div class="col-md-6 mb-3">
+                                            <label for="country" class="form-label">Country</label>
+                                            <input type="text" class="form-control" id="country" th:field="*{country}">
+                                        </div>
+                                        
+                                        <!-- Active Status -->
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">Status</label>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" id="active" th:field="*{active}">
+                                                <label class="form-check-label" for="active">
+                                                    Active Supplier
+                                                </label>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Notes -->
+                                        <div class="col-12 mb-3">
+                                            <label for="notes" class="form-label">Notes</label>
+                                            <textarea class="form-control" id="notes" th:field="*{notes}" rows="3" placeholder="Additional information about the supplier..."></textarea>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Form Actions -->
+                                    <div class="d-flex justify-content-between">
+                                        <a th:href="@{/shop-manager/suppliers}" class="btn btn-secondary">
+                                            <i class="fas fa-arrow-left me-2"></i>Back to Suppliers
+                                        </a>
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fas fa-save me-2"></i>Update Supplier
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Help Panel -->
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    Supplier Information
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <h6 class="text-primary">Supplier ID</h6>
+                                    <p class="small text-muted" th:text="${supplier.supplierId}">SUP-XXXXXXXX</p>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <h6 class="text-primary">Created Date</h6>
+                                    <p class="small text-muted" th:text="${#temporals.format(supplier.createdAt, 'MMM dd, yyyy')}">Date</p>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <h6 class="text-primary">Required Fields</h6>
+                                    <ul class="small text-muted">
+                                        <li>Supplier Name</li>
+                                        <li>Email Address</li>
+                                        <li>Phone Number</li>
+                                    </ul>
+                                </div>
+                                
+                                <div class="alert alert-info">
+                                    <i class="fas fa-lightbulb me-2"></i>
+                                    <strong>Tip:</strong> Keep supplier information up to date for better communication and order management.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Auto-hide alerts after 5 seconds
+        setTimeout(function() {
+            const alerts = document.querySelectorAll('.alert');
+            alerts.forEach(function(alert) {
+                const bsAlert = new bootstrap.Alert(alert);
+                bsAlert.close();
+            });
+        }, 5000);
+
+        // Form validation
+        document.querySelector('form').addEventListener('submit', function(e) {
+            const requiredFields = ['supplierName', 'email', 'phone'];
+            let isValid = true;
+            
+            requiredFields.forEach(fieldId => {
+                const field = document.getElementById(fieldId);
+                if (!field.value.trim()) {
+                    field.classList.add('is-invalid');
+                    isValid = false;
+                } else {
+                    field.classList.remove('is-invalid');
+                }
+            });
+            
+            if (!isValid) {
+                e.preventDefault();
+                alert('Please fill in all required fields.');
+            }
+        });
+    </script>
+</body>
+</html>
+
+
+
+
+

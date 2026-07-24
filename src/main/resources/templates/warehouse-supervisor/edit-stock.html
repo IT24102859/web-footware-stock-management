@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Stock Item - Warehouse Supervisor</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .sidebar {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .sidebar .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            border-radius: 8px;
+            margin: 2px 0;
+            transition: all 0.3s ease;
+        }
+        .sidebar .nav-link:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: white;
+            transform: translateX(5px);
+        }
+        .sidebar .nav-link.active {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+        .main-content {
+            background-color: #f8f9fa;
+            min-height: 100vh;
+        }
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        .btn {
+            border-radius: 8px;
+            font-weight: 500;
+        }
+        .form-control {
+            border-radius: 8px;
+            border: 2px solid #e9ecef;
+            transition: all 0.3s ease;
+        }
+        .form-control:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+                <div class="position-sticky pt-3">
+                    <div class="text-center mb-4">
+                        <h4 class="text-white">
+                            <i class="fas fa-shoe-prints me-2"></i>
+                            Footware Stock
+                        </h4>
+                    </div>
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/warehouse-supervisor/dashboard}">
+                                <i class="fas fa-tachometer-alt me-2"></i>
+                                Dashboard
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link active" th:href="@{/warehouse-supervisor/stocks}">
+                                <i class="fas fa-boxes me-2"></i>
+                                Stock Management
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/warehouse-supervisor/low-stocks}">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                Low Stock Alerts
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <!-- Main content -->
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
+                <!-- Top Navigation -->
+                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                    <h1 class="h2">Edit Stock Item</h1>
+                    <div class="btn-toolbar mb-2 mb-md-0">
+                        <div class="btn-group me-2">
+                            <span class="text-muted me-3">Welcome, User</span>
+                            <a class="btn btn-outline-danger" th:href="@{/logout}">
+                                <i class="fas fa-sign-out-alt me-1"></i>
+                                Logout
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Flash Messages -->
+                <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>
+                    <span th:text="${success}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-circle me-2"></i>
+                    <span th:text="${error}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-edit me-2"></i>
+                                    Edit Stock Item
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <form th:action="@{/warehouse-supervisor/stocks/update}" th:object="${stock}" method="post">
+                                    <input type="hidden" th:field="*{id}">
+                                    <input type="hidden" th:field="*{itemId}">
+                                    
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label for="itemId" class="form-label">Item ID</label>
+                                            <input type="text" class="form-control" id="itemId" th:field="*{itemId}" readonly>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="itemName" class="form-label">Item Name *</label>
+                                            <input type="text" class="form-control" id="itemName" th:field="*{itemName}" required>
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label for="type" class="form-label">Type *</label>
+                                            <select class="form-control" id="type" th:field="*{type}" required>
+                                                <option value="">Select Type</option>
+                                                <option value="FLIP_FLOPS">Flip Flops</option>
+                                                <option value="SLIPPERS">Slippers</option>
+                                                <option value="SHOES">Shoes</option>
+                                                <option value="SANDALS">Sandals</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="gender" class="form-label">Gender *</label>
+                                            <select class="form-control" id="gender" th:field="*{gender}" required>
+                                                <option value="">Select Gender</option>
+                                                <option value="MEN">Men</option>
+                                                <option value="WOMEN">Women</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label for="quantity" class="form-label">Quantity *</label>
+                                            <input type="number" class="form-control" id="quantity" th:field="*{quantity}" min="0" required>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="price" class="form-label">Price *</label>
+                                            <input type="number" class="form-control" id="price" th:field="*{price}" min="0" step="0.01" required>
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label for="lowStockThreshold" class="form-label">Low Stock Threshold</label>
+                                            <input type="number" class="form-control" id="lowStockThreshold" th:field="*{lowStockThreshold}" min="0">
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="imagePath" class="form-label">Image URL</label>
+                                            <input type="url" class="form-control" id="imagePath" th:field="*{imagePath}" placeholder="https://example.com/image.jpg">
+                                        </div>
+                                    </div>
+                                    <div class="d-flex justify-content-between">
+                                        <a th:href="@{/warehouse-supervisor/stocks}" class="btn btn-secondary">
+                                            <i class="fas fa-arrow-left me-2"></i>Back to Stocks
+                                        </a>
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fas fa-save me-2"></i>Update Stock Item
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    Information
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <p class="text-muted small">
+                                    <strong>Item ID:</strong> Cannot be changed<br>
+                                    <strong>Low Stock:</strong> Alert when quantity falls below threshold<br>
+                                    <strong>Image:</strong> Optional image URL for the item
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Auto-hide alerts after 5 seconds
+        setTimeout(function() {
+            const alerts = document.querySelectorAll('.alert');
+            alerts.forEach(function(alert) {
+                const bsAlert = new bootstrap.Alert(alert);
+                bsAlert.close();
+            });
+        }, 5000);
+    </script>
+</body>
+</html>

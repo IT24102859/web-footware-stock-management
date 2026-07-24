@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Suppliers - Shop Manager</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .sidebar {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .sidebar .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            border-radius: 8px;
+            margin: 2px 0;
+            transition: all 0.3s ease;
+        }
+        .sidebar .nav-link:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: white;
+            transform: translateX(5px);
+        }
+        .sidebar .nav-link.active {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+        .main-content {
+            background-color: #f8f9fa;
+            min-height: 100vh;
+        }
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        .btn {
+            border-radius: 8px;
+            font-weight: 500;
+        }
+        .badge {
+            border-radius: 20px;
+        }
+        .supplier-card {
+            border-left: 4px solid #28a745;
+            transition: all 0.3s ease;
+        }
+        .supplier-card:hover {
+            transform: translateX(5px);
+        }
+        .supplier-card.inactive {
+            border-left-color: #6c757d;
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+                <div class="position-sticky pt-3">
+                    <div class="text-center mb-4">
+                        <h4 class="text-white">
+                            <i class="fas fa-shoe-prints me-2"></i>
+                            Footware Stock
+                        </h4>
+                    </div>
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/shop-manager/dashboard}">
+                                <i class="fas fa-tachometer-alt me-2"></i>
+                                Dashboard
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/shop-manager/stocks}">
+                                <i class="fas fa-boxes me-2"></i>
+                                Stock Levels
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/shop-manager/low-stocks}">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                Low Stock Alerts
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link active" th:href="@{/shop-manager/suppliers}">
+                                <i class="fas fa-truck me-2"></i>
+                                Manage Suppliers
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/shop-manager/purchases}">
+                                <i class="fas fa-shopping-cart me-2"></i>
+                                Purchase Orders
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <!-- Main content -->
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
+                <!-- Top Navigation -->
+                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                    <h1 class="h2">Manage Suppliers</h1>
+                    <div class="btn-toolbar mb-2 mb-md-0">
+                        <div class="btn-group me-2">
+                            <span class="text-muted me-3">Welcome, User</span>
+                            <a class="btn btn-outline-danger" th:href="@{/logout}">
+                                <i class="fas fa-sign-out-alt me-1"></i>
+                                Logout
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Flash Messages -->
+                <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>
+                    <span th:text="${success}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-circle me-2"></i>
+                    <span th:text="${error}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+
+                <!-- Supplier Summary -->
+                <div class="row mb-4">
+                    <div class="col-md-3 mb-3">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <i class="fas fa-truck fa-2x text-primary mb-2"></i>
+                                <h4 th:text="${suppliers.size()}">0</h4>
+                                <p class="text-muted mb-0">Total Suppliers</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                                <h4 th:text="${activeSupplierCount}">0</h4>
+                                <p class="text-muted mb-0">Active Suppliers</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <i class="fas fa-times-circle fa-2x text-danger mb-2"></i>
+                                <h4 th:text="${inactiveSupplierCount}">0</h4>
+                                <p class="text-muted mb-0">Inactive Suppliers</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <i class="fas fa-plus fa-2x text-info mb-2"></i>
+                                <h4>Add New</h4>
+                                <a th:href="@{/shop-manager/suppliers/add}" class="btn btn-primary btn-sm">
+                                    <i class="fas fa-plus me-1"></i>New Supplier
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Suppliers List -->
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-truck me-2"></i>
+                            All Suppliers
+                        </h5>
+                        <div class="btn-group">
+                            <button class="btn btn-outline-success btn-sm" onclick="filterSuppliers('active')">
+                                <i class="fas fa-check-circle me-1"></i>Active
+                            </button>
+                            <button class="btn btn-outline-danger btn-sm" onclick="filterSuppliers('inactive')">
+                                <i class="fas fa-times-circle me-1"></i>Inactive
+                            </button>
+                            <button class="btn btn-outline-primary btn-sm" onclick="filterSuppliers('all')">
+                                <i class="fas fa-list me-1"></i>All
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div th:if="${suppliers.empty}" class="text-center py-5">
+                            <i class="fas fa-truck fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No Suppliers Found</h5>
+                            <p class="text-muted">Start by adding your first supplier</p>
+                            <a th:href="@{/shop-manager/suppliers/add}" class="btn btn-primary">
+                                <i class="fas fa-plus me-2"></i>Add First Supplier
+                            </a>
+                        </div>
+                        <div th:unless="${suppliers.empty}">
+                            <div class="row">
+                                <div class="col-md-6 col-lg-4 mb-3" th:each="supplier : ${suppliers}">
+                                    <div class="card supplier-card" th:class="${supplier.active} ? 'supplier-card' : 'supplier-card inactive'">
+                                        <div class="card-body">
+                                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                                <h6 class="card-title mb-0" th:text="${supplier.supplierName}"></h6>
+                                                <span class="badge" th:class="${supplier.active} ? 'bg-success' : 'bg-secondary'" 
+                                                      th:text="${supplier.active} ? 'Active' : 'Inactive'"></span>
+                                            </div>
+                                            <p class="card-text text-muted small mb-2" th:text="${supplier.supplierId}"></p>
+                                            
+                                            <div class="mb-3">
+                                                <div class="d-flex align-items-center mb-1">
+                                                    <i class="fas fa-user me-2 text-muted"></i>
+                                                    <small th:text="${supplier.contactPerson}"></small>
+                                                </div>
+                                                <div class="d-flex align-items-center mb-1">
+                                                    <i class="fas fa-phone me-2 text-muted"></i>
+                                                    <small th:text="${supplier.phone}"></small>
+                                                </div>
+                                                <div class="d-flex align-items-center mb-1">
+                                                    <i class="fas fa-envelope me-2 text-muted"></i>
+                                                    <small th:text="${supplier.email}"></small>
+                                                </div>
+                                                <div class="d-flex align-items-center">
+                                                    <i class="fas fa-map-marker-alt me-2 text-muted"></i>
+                                                    <small th:text="${supplier.city} + ', ' + ${supplier.state}"></small>
+                                                </div>
+                                            </div>
+
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <small class="text-muted">
+                                                    <i class="fas fa-calendar me-1"></i>
+                                                    <span th:text="${#temporals.format(supplier.createdAt, 'MMM dd, yyyy')}"></span>
+                                                </small>
+                                                <div class="btn-group btn-group-sm">
+                                                    <a th:href="@{/shop-manager/suppliers/edit/{id}(id=${supplier.id})}" class="btn btn-outline-primary">
+                                                        <i class="fas fa-edit"></i>
+                                                    </a>
+                                                    <button class="btn btn-outline-danger delete-btn" 
+                                                            th:data-supplier-id="${supplier.id}" 
+                                                            th:data-supplier-name="${supplier.supplierName}">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div class="modal fade" id="deleteModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Confirm Delete</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Are you sure you want to delete supplier <strong id="supplierName"></strong>?</p>
+                    <p class="text-muted">This action cannot be undone.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <a id="deleteLink" href="#" class="btn btn-danger">Delete Supplier</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function filterSuppliers(filter) {
+            const cards = document.querySelectorAll('.supplier-card');
+            cards.forEach(card => {
+                const badge = card.querySelector('.badge');
+                const status = badge.textContent.trim();
+                
+                switch(filter) {
+                    case 'all':
+                        card.style.display = '';
+                        break;
+                    case 'active':
+                        card.style.display = status === 'Active' ? '' : 'none';
+                        break;
+                    case 'inactive':
+                        card.style.display = status === 'Inactive' ? '' : 'none';
+                        break;
+                }
+            });
+        }
+
+        function deleteSupplier(supplierId, supplierName) {
+            document.getElementById('supplierName').textContent = supplierName;
+            document.getElementById('deleteLink').onclick = function() {
+                // Create a form and submit it as POST
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = '/shop-manager/suppliers/delete/' + supplierId;
+                document.body.appendChild(form);
+                form.submit();
+            };
+            new bootstrap.Modal(document.getElementById('deleteModal')).show();
+        }
+
+        // Add event listeners for delete buttons
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.delete-btn').forEach(function(button) {
+                button.addEventListener('click', function() {
+                    const supplierId = this.getAttribute('data-supplier-id');
+                    const supplierName = this.getAttribute('data-supplier-name');
+                    deleteSupplier(supplierId, supplierName);
+                });
+            });
+        });
+
+        // Auto-hide alerts after 5 seconds
+        setTimeout(function() {
+            const alerts = document.querySelectorAll('.alert');
+            alerts.forEach(function(alert) {
+                const bsAlert = new bootstrap.Alert(alert);
+                bsAlert.close();
+            });
+        }, 5000);
+    </script>
+</body>
+</html>

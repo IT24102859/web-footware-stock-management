@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Purchase Orders - Shop Manager</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .sidebar {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .sidebar .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            border-radius: 8px;
+            margin: 2px 0;
+            transition: all 0.3s ease;
+        }
+        .sidebar .nav-link:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: white;
+            transform: translateX(5px);
+        }
+        .sidebar .nav-link.active {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+        .main-content {
+            background-color: #f8f9fa;
+            min-height: 100vh;
+        }
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        .btn {
+            border-radius: 8px;
+            font-weight: 500;
+        }
+        .badge {
+            border-radius: 20px;
+        }
+        .table {
+            border-radius: 10px;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+                <div class="position-sticky pt-3">
+                    <div class="text-center mb-4">
+                        <h4 class="text-white">
+                            <i class="fas fa-shoe-prints me-2"></i>
+                            Footware Stock
+                        </h4>
+                    </div>
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/shop-manager/dashboard}">
+                                <i class="fas fa-tachometer-alt me-2"></i>
+                                Dashboard
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/shop-manager/stocks}">
+                                <i class="fas fa-boxes me-2"></i>
+                                Stock Levels
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/shop-manager/low-stocks}">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                Low Stock Alerts
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/shop-manager/suppliers}">
+                                <i class="fas fa-truck me-2"></i>
+                                Manage Suppliers
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link active" th:href="@{/shop-manager/purchases}">
+                                <i class="fas fa-shopping-cart me-2"></i>
+                                Purchase Orders
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <!-- Main content -->
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
+                <!-- Top Navigation -->
+                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                    <h1 class="h2">Purchase Orders</h1>
+                    <div class="btn-toolbar mb-2 mb-md-0">
+                        <div class="btn-group me-2">
+                            <span class="text-muted me-3">Welcome, User</span>
+                            <a class="btn btn-outline-danger" th:href="@{/logout}">
+                                <i class="fas fa-sign-out-alt me-1"></i>
+                                Logout
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Flash Messages -->
+                <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>
+                    <span th:text="${success}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-circle me-2"></i>
+                    <span th:text="${error}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+
+                <!-- Purchase Summary -->
+                <div class="row mb-4">
+                    <div class="col-md-3 mb-3">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <i class="fas fa-shopping-cart fa-2x text-primary mb-2"></i>
+                                <h4 th:text="${purchases.size()}">0</h4>
+                                <p class="text-muted mb-0">Total Orders</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                                <h4 th:text="${completedCount}">0</h4>
+                                <p class="text-muted mb-0">Completed</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <i class="fas fa-clock fa-2x text-warning mb-2"></i>
+                                <h4 th:text="${pendingCount}">0</h4>
+                                <p class="text-muted mb-0">Pending</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <i class="fas fa-plus fa-2x text-info mb-2"></i>
+                                <h4>New Order</h4>
+                                <a th:href="@{/shop-manager/purchases/add}" class="btn btn-primary btn-sm">
+                                    <i class="fas fa-plus me-1"></i>Create Order
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Purchase Orders -->
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-shopping-cart me-2"></i>
+                            All Purchase Orders
+                        </h5>
+                        <div class="btn-group">
+                            <button class="btn btn-outline-success btn-sm" onclick="filterPurchases('completed')">
+                                <i class="fas fa-check-circle me-1"></i>Completed
+                            </button>
+                            <button class="btn btn-outline-warning btn-sm" onclick="filterPurchases('pending')">
+                                <i class="fas fa-clock me-1"></i>Pending
+                            </button>
+                            <button class="btn btn-outline-primary btn-sm" onclick="filterPurchases('all')">
+                                <i class="fas fa-list me-1"></i>All
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div th:if="${#lists.isEmpty(purchases)}" class="text-center py-5">
+                            <i class="fas fa-shopping-cart fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No Purchase Orders</h5>
+                            <p class="text-muted">Start by creating your first purchase order</p>
+                            <a th:href="@{/shop-manager/purchases/add}" class="btn btn-primary">
+                                <i class="fas fa-plus me-2"></i>Create First Order
+                            </a>
+                        </div>
+                        <div th:unless="${#lists.isEmpty(purchases)}">
+                            <div class="table-responsive">
+                                <table class="table table-hover" id="purchaseTable">
+                                    <thead class="table-dark">
+                                        <tr>
+                                            <th>Order ID</th>
+                                            <th>Supplier</th>
+                                            <th>Date</th>
+                                            <th>Items</th>
+                                            <th>Total Amount</th>
+                                            <th>Status</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="purchase : ${purchases}">
+                                            <td>
+                                                <strong th:text="${purchase.purchaseId}"></strong>
+                                            </td>
+                                            <td>
+                                                <div>
+                                                    <strong th:text="${purchase.supplier.supplierName}"></strong><br>
+                                                    <small class="text-muted" th:text="${purchase.supplier.contactPerson}"></small>
+                                                </div>
+                                            </td>
+                                            <td th:text="${#temporals.format(purchase.purchaseDate, 'MMM dd, yyyy')}"></td>
+                                            <td>
+                                                <span class="badge bg-info" th:text="${purchase.purchaseItems.size()} + ' items'"></span>
+                                            </td>
+                                            <td th:text="${'LKR ' + #numbers.formatDecimal(purchase.totalAmount, 1, 2)}"></td>
+                                            <td>
+                                                <span th:if="${purchase.status.name() == 'COMPLETED'}" class="badge bg-success">Completed</span>
+                                                <span th:elseif="${purchase.status.name() == 'PENDING'}" class="badge bg-warning">Pending</span>
+                                                <span th:else class="badge bg-secondary" th:text="${purchase.status}"></span>
+                                            </td>
+                                            <td>
+                                                <div class="btn-group btn-group-sm">
+                                                    <button class="btn btn-outline-primary" th:onclick="|viewPurchaseDetails(${purchase.id})|">
+                                                        <i class="fas fa-eye"></i>
+                                                    </button>
+                                                    <button class="btn btn-outline-success" th:onclick="|printPurchase(${purchase.id})|">
+                                                        <i class="fas fa-print"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function filterPurchases(filter) {
+            const rows = document.querySelectorAll('#purchaseTable tbody tr');
+            rows.forEach(row => {
+                const statusBadge = row.querySelector('.badge');
+                const status = statusBadge.textContent.trim();
+                
+                switch(filter) {
+                    case 'all':
+                        row.style.display = '';
+                        break;
+                    case 'completed':
+                        row.style.display = status === 'Completed' ? '' : 'none';
+                        break;
+                    case 'pending':
+                        row.style.display = status === 'Pending' ? '' : 'none';
+                        break;
+                }
+            });
+        }
+
+        function viewPurchaseDetails(purchaseId) {
+            // This would open a modal or navigate to purchase details
+            alert('Purchase details for ID: ' + purchaseId);
+        }
+
+        function printPurchase(purchaseId) {
+            // This would open print dialog for purchase order
+            alert('Print purchase order for ID: ' + purchaseId);
+        }
+
+        // Auto-hide alerts after 5 seconds
+        setTimeout(function() {
+            const alerts = document.querySelectorAll('.alert');
+            alerts.forEach(function(alert) {
+                const bsAlert = new bootstrap.Alert(alert);
+                bsAlert.close();
+            });
+        }, 5000);
+    </script>
+</body>
+</html>
+

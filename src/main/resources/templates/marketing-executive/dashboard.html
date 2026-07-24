@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Marketing Executive Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .sidebar {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .sidebar .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            border-radius: 8px;
+            margin: 2px 0;
+            transition: all 0.3s ease;
+        }
+        .sidebar .nav-link:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: white;
+            transform: translateX(5px);
+        }
+        .sidebar .nav-link.active {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+        .main-content {
+            background-color: #f8f9fa;
+            min-height: 100vh;
+        }
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        .btn {
+            border-radius: 8px;
+            font-weight: 500;
+        }
+        .table {
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .badge {
+            font-size: 0.8em;
+        }
+        .navbar-brand {
+            font-weight: 700;
+            color: #667eea !important;
+        }
+        .alert {
+            border-radius: 10px;
+            border: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+                <div class="position-sticky pt-3">
+                    <div class="text-center mb-4">
+                        <h4 class="text-white">
+                            <i class="fas fa-shoe-prints me-2"></i>
+                            Footware Stock
+                        </h4>
+                    </div>
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/dashboard}">
+                                <i class="fas fa-tachometer-alt me-2"></i>
+                                Dashboard
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link active" th:href="@{/marketing-executive/promotions}">
+                                <i class="fas fa-percentage me-2"></i>
+                                Promotions
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/marketing-executive/feedback}">
+                                <i class="fas fa-comments me-2"></i>
+                                Customer Feedback
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <!-- Main content -->
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
+                <!-- Top Navigation -->
+                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                    <h1 class="h2">Marketing Executive Dashboard</h1>
+                    <div class="btn-toolbar mb-2 mb-md-0">
+                        <div class="btn-group me-2">
+                            <span class="text-muted me-3">Welcome, User</span>
+                            <a class="btn btn-outline-danger" th:href="@{/logout}">
+                                <i class="fas fa-sign-out-alt me-1"></i>
+                                Logout
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Flash Messages -->
+                <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>
+                    <span th:text="${success}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-circle me-2"></i>
+                    <span th:text="${error}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+
+                <!-- Page Content -->
+        
+        <div class="row">
+            <div class="col-md-3">
+                <div class="card bg-primary text-white">
+                    <div class="card-body text-center">
+                        <i class="fas fa-percentage fa-3x mb-3"></i>
+                        <h4 th:text="${ongoingPromotions.size()}">0</h4>
+                        <p class="mb-0">Active Promotions</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-warning text-white">
+                    <div class="card-body text-center">
+                        <i class="fas fa-comments fa-3x mb-3"></i>
+                        <h4 th:text="${unreadCount}">0</h4>
+                        <p class="mb-0">Unread Feedback</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-success text-white">
+                    <div class="card-body text-center">
+                        <i class="fas fa-chart-line fa-3x mb-3"></i>
+                        <h4 th:text="${recentFeedback.size()}">0</h4>
+                        <p class="mb-0">Total Feedback</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-info text-white">
+                    <div class="card-body text-center">
+                        <i class="fas fa-star fa-3x mb-3"></i>
+                        <h4>0</h4>
+                        <p class="mb-0">Customer Rating</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mt-4">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-percentage me-2"></i>
+                            Active Promotions
+                        </h5>
+                        <a th:href="@{/marketing-executive/promotions}" class="btn btn-primary btn-sm">
+                            <i class="fas fa-cog me-1"></i>Manage
+                        </a>
+                    </div>
+                    <div class="card-body">
+                        <!-- Debug information -->
+                        <div class="alert alert-info mb-3" th:if="${ongoingPromotions != null}">
+                            <small>Debug: Found <span th:text="${ongoingPromotions.size()}"></span> active promotions</small>
+                        </div>
+                        
+                        <div th:if="${ongoingPromotions.empty}" class="text-center text-muted">
+                            <i class="fas fa-percentage fa-2x mb-2"></i>
+                            <p>No active promotions</p>
+                            <br><small class="text-muted">Debug: ongoingPromotions list is empty or null</small>
+                        </div>
+                        <div class="row" th:if="${!ongoingPromotions.empty}">
+                            <div class="col-md-6" th:each="promotion : ${ongoingPromotions}">
+                                <div class="card" th:class="${promotion.isCurrentlyActive() ? 'bg-light' : 'bg-warning'}">
+                                    <div class="card-body">
+                                        <h6 th:text="${promotion.promotionName}"></h6>
+                                        <p class="text-muted small" th:text="${promotion.description}"></p>
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="badge" th:class="${promotion.isCurrentlyActive() ? 'bg-success' : 'bg-warning'}" 
+                                                  th:text="${promotion.discountPercentage} + '% OFF'"></span>
+                                            <small class="text-muted" th:text="${#temporals.format(promotion.endDate, 'MMM dd, yyyy')}"></small>
+                                        </div>
+                                        <div class="mt-2">
+                                            <small class="text-muted">
+                                                Used: <span th:text="${promotion.usedQuantity}"></span> / <span th:text="${promotion.maxQuantity}"></span>
+                                            </small>
+                                        </div>
+                                        <div class="mt-1">
+                                            <small class="text-muted">
+                                                Status: <span th:text="${promotion.isCurrentlyActive() ? 'Active' : 'Inactive'}"></span>
+                                                | Active Flag: <span th:text="${promotion.active}"></span>
+                                            </small>
+                                        </div>
+                                        <div class="mt-1">
+                                            <small class="text-muted">
+                                                Period: <span th:text="${#temporals.format(promotion.startDate, 'MMM dd')}"></span> - 
+                                                <span th:text="${#temporals.format(promotion.endDate, 'MMM dd')}"></span>
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-comments me-2"></i>
+                            Recent Customer Feedback
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div th:if="${recentFeedback.empty}" class="text-center text-muted">
+                            <i class="fas fa-comments fa-2x mb-2"></i>
+                            <p>No feedback yet</p>
+                        </div>
+                        <div th:each="feedback : ${recentFeedback}" th:if="${feedbackStat.count <= 3}">
+                            <div class="alert alert-light alert-sm">
+                                <strong th:text="${feedback.customerName}"></strong>
+                                <span class="badge bg-secondary ms-2" th:text="${feedback.type}"></span>
+                                <p class="small mb-1 mt-1" th:text="${#strings.abbreviate(feedback.feedback, 50)}"></p>
+                                <small class="text-muted" th:text="${#temporals.format(feedback.createdAt, 'MMM dd, HH:mm')}"></small>
+                            </div>
+                        </div>
+                        <div class="text-center mt-3">
+                            <a th:href="@{/marketing-executive/feedback}" class="btn btn-outline-primary btn-sm">
+                                View All Feedback
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Auto-hide alerts after 5 seconds
+        setTimeout(function() {
+            const alerts = document.querySelectorAll('.alert');
+            alerts.forEach(function(alert) {
+                const bsAlert = new bootstrap.Alert(alert);
+                bsAlert.close();
+            });
+        }, 5000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Promotions</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container mt-4">
+        <div class="row">
+            <div class="col-12">
+                <h1>Debug Promotions</h1>
+                <p class="text-muted">This page shows all promotions in the database for debugging purposes.</p>
+                
+                <div class="alert alert-info">
+                    <strong>Total Promotions:</strong> <span th:text="${allPromotions.size()}">0</span>
+                </div>
+                
+                <div th:if="${allPromotions.empty}" class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    No promotions found in the database.
+                </div>
+                
+                <div th:unless="${allPromotions.empty}">
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Active</th>
+                                    <th>Start Date</th>
+                                    <th>End Date</th>
+                                    <th>Currently Active</th>
+                                    <th>Discount %</th>
+                                    <th>Used/Max</th>
+                                    <th>Description</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="promotion : ${allPromotions}">
+                                    <td th:text="${promotion.id}"></td>
+                                    <td th:text="${promotion.promotionName}"></td>
+                                    <td>
+                                        <span class="badge" th:class="${promotion.active ? 'bg-success' : 'bg-danger'}" 
+                                              th:text="${promotion.active ? 'Active' : 'Inactive'}"></span>
+                                    </td>
+                                    <td th:text="${#temporals.format(promotion.startDate, 'yyyy-MM-dd')}"></td>
+                                    <td th:text="${#temporals.format(promotion.endDate, 'yyyy-MM-dd')}"></td>
+                                    <td>
+                                        <span class="badge" th:class="${promotion.isCurrentlyActive() ? 'bg-success' : 'bg-warning'}" 
+                                              th:text="${promotion.isCurrentlyActive() ? 'Yes' : 'No'}"></span>
+                                    </td>
+                                    <td th:text="${promotion.discountPercentage} + '%'"></td>
+                                    <td th:text="${promotion.usedQuantity} + '/' + ${promotion.maxQuantity}"></td>
+                                    <td th:text="${promotion.description}"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="mt-4">
+                    <a th:href="@{/marketing-executive/dashboard}" class="btn btn-primary">
+                        <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                    </a>
+                    <a th:href="@{/marketing-executive/promotions}" class="btn btn-secondary">
+                        <i class="fas fa-percentage me-2"></i>Manage Promotions
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
