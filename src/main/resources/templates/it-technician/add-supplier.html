@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Supplier - IT Technician</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .sidebar{min-height:100vh;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%)}
+        .sidebar .nav-link{color:rgba(255,255,255,.8);border-radius:8px;margin:2px 0;transition:all .3s ease}
+        .sidebar .nav-link:hover{background-color:rgba(255,255,255,.1);color:#fff;transform:translateX(5px)}
+        .sidebar .nav-link.active{background-color:rgba(255,255,255,.2);color:#fff}
+        .main-content{background-color:#f8f9fa;min-height:100vh}
+        .card{border:none;border-radius:15px;box-shadow:0 4px 6px rgba(0,0,0,.1)}
+        .btn{border-radius:8px;font-weight:500}
+    </style>
+    <link rel="stylesheet" th:href="@{/css/premium-ui.css}">
+</head>
+<body>
+<div class="container-fluid">
+    <div class="row">
+        <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+            <div class="position-sticky pt-3">
+                <div class="text-center mb-4"><h4 class="text-white"><i class="fas fa-shoe-prints me-2"></i>Footware Stock</h4></div>
+                <ul class="nav flex-column">
+                    <li class="nav-item"><a class="nav-link" th:href="@{/it-technician/dashboard}"><i class="fas fa-tachometer-alt me-2"></i>Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/it-technician/users}"><i class="fas fa-users me-2"></i>User Management</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/it-technician/roles}"><i class="fas fa-user-tag me-2"></i>Role Management</a></li>
+                    <li class="nav-item"><a class="nav-link active" th:href="@{/it-technician/suppliers}"><i class="fas fa-truck me-2"></i>Supplier Management</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/management/categories}"><i class="fas fa-layer-group me-2"></i>Category Management</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/management/brands}"><i class="fas fa-tags me-2"></i>Brand Management</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/management/products}"><i class="fas fa-shoe-prints me-2"></i>Product Management</a></li>
+                </ul>
+            </div>
+        </nav>
+        <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
+            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                <h1 class="h2">Add Supplier</h1>
+                <a th:href="@{/it-technician/suppliers}" class="btn btn-secondary"><i class="fas fa-arrow-left me-1"></i>Back</a>
+            </div>
+            <div th:if="${error}" class="alert alert-danger"><i class="fas fa-exclamation-circle me-2"></i><span th:text="${error}"></span></div>
+            <div class="card">
+                <div class="card-header bg-primary text-white"><h5 class="mb-0"><i class="fas fa-plus me-2"></i>Supplier Information</h5></div>
+                <div class="card-body">
+                    <form th:action="@{/it-technician/suppliers/add}" th:object="${supplier}" method="post" class="needs-validation" novalidate>
+                        <div class="row g-3">
+                            <div class="col-md-6"><label class="form-label">Business Name *</label><input class="form-control" th:field="*{businessName}" required><div class="invalid-feedback">Business name is required.</div></div>
+                            <div class="col-md-6"><label class="form-label">Contact Person</label><input class="form-control" th:field="*{contactPerson}"></div>
+                            <div class="col-md-6"><label class="form-label">Phone Number *</label><input class="form-control" th:field="*{phoneNumber}" required><div class="invalid-feedback">Phone number is required.</div></div>
+                            <div class="col-md-6"><label class="form-label">Secondary Phone</label><input class="form-control" th:field="*{secondaryPhoneNumber}"></div>
+                            <div class="col-md-6"><label class="form-label">Email *</label><input type="email" class="form-control" th:field="*{email}" required><div class="invalid-feedback">Valid email is required.</div></div>
+                            <div class="col-md-6"><label class="form-label">City</label><input class="form-control" th:field="*{city}"></div>
+                            <div class="col-12"><label class="form-label">Address</label><textarea class="form-control" th:field="*{address}" rows="2"></textarea></div>
+                            <div class="col-md-6"><label class="form-label">Business Registration Number</label><input class="form-control" th:field="*{businessRegistrationNumber}"></div>
+                            <div class="col-md-6"><label class="form-label">Payment Terms</label><input class="form-control" th:field="*{paymentTerms}" placeholder="Net 30, Cash, Bank Transfer"></div>
+                            <div class="col-md-6"><label class="form-label">Bank Name</label><input class="form-control" th:field="*{bankName}"></div>
+                            <div class="col-md-6"><label class="form-label">Bank Account Number</label><input class="form-control" th:field="*{bankAccountNumber}"></div>
+                            <div class="col-md-6"><label class="form-label">Current Balance</label><input type="number" min="0" step="0.01" class="form-control" th:field="*{currentBalance}"></div>
+                            <div class="col-md-6"><label class="form-label">Status</label><select class="form-select" th:field="*{status}"><option th:each="supplierStatus : ${statuses}" th:value="${supplierStatus}" th:text="${supplierStatus}"></option></select></div>
+                            <div class="col-12"><label class="form-label">Products Supplied</label><textarea class="form-control" th:field="*{productsSupplied}" rows="2"></textarea></div>
+                            <div class="col-12"><label class="form-label">Notes</label><textarea class="form-control" th:field="*{notes}" rows="3"></textarea></div>
+                        </div>
+                        <div class="mt-4 d-flex justify-content-end gap-2">
+                            <a th:href="@{/it-technician/suppliers}" class="btn btn-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-primary"><i class="fas fa-save me-2"></i>Create Supplier</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    (() => {'use strict';document.querySelectorAll('.needs-validation').forEach(form=>form.addEventListener('submit',event=>{if(!form.checkValidity()){event.preventDefault();event.stopPropagation()}form.classList.add('was-validated')}))})();
+</script>
+<script th:src="@{/js/premium-ui.js}"></script>
+</body>
+</html>

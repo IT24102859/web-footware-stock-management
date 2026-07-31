@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales History</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/premium-ui.css}">
+</head>
+<body>
+<div class="container-fluid">
+    <div class="row">
+        <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+            <div class="position-sticky pt-3">
+                <div class="text-center mb-4">
+                    <h4 class="text-white"><i class="fas fa-shoe-prints me-2"></i>Footware Stock</h4>
+                </div>
+                <ul class="nav flex-column">
+                    <li class="nav-item"><a class="nav-link" th:href="@{/sales-assistant/dashboard}"><i class="fas fa-chart-line me-2"></i>Sales Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/sales-assistant/sales/new}"><i class="fas fa-cash-register me-2"></i>New Sale</a></li>
+                    <li class="nav-item"><a class="nav-link active" th:href="@{/sales-assistant/sales/history}"><i class="fas fa-clock-rotate-left me-2"></i>Sales History</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/sales-assistant/sales/returns}"><i class="fas fa-rotate-left me-2"></i>Return Sales</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/sales-assistant/stocks}"><i class="fas fa-boxes me-2"></i>View Stocks</a></li>
+                </ul>
+            </div>
+        </nav>
+        <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
+            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                <h1 class="h2">Sales History</h1>
+                <div class="btn-toolbar mb-2 mb-md-0">
+                    <a th:href="@{/sales-assistant/sales/new}" class="btn btn-primary me-2"><i class="fas fa-plus me-1"></i>New Sale</a>
+                    <a th:href="@{/logout}" class="btn btn-outline-danger"><i class="fas fa-sign-out-alt me-1"></i>Logout</a>
+                </div>
+            </div>
+
+            <div th:if="${success}" class="alert alert-success alert-dismissible fade show"><i class="fas fa-check-circle me-2"></i><span th:text="${success}"></span><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+            <div th:if="${error}" class="alert alert-danger alert-dismissible fade show"><i class="fas fa-exclamation-circle me-2"></i><span th:text="${error}"></span><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-file-invoice-dollar me-2"></i>Invoices</h5>
+                    <form th:action="@{/sales-assistant/sales/history}" method="get" class="d-flex gap-2">
+                        <input class="form-control" name="search" th:value="${search}" placeholder="Search invoice, customer, phone">
+                        <button class="btn btn-primary" type="submit"><i class="fas fa-search"></i></button>
+                    </form>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-dark">
+                            <tr>
+                                <th>Invoice</th>
+                                <th>Date</th>
+                                <th>Customer</th>
+                                <th>Items</th>
+                                <th>Payment</th>
+                                <th>Subtotal</th>
+                                <th>Discount</th>
+                                <th>Tax</th>
+                                <th>Total</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="sale : ${salesList}">
+                                <td><strong th:text="${sale.invoiceId}"></strong></td>
+                                <td th:text="${#temporals.format(sale.saleDate, 'yyyy-MM-dd HH:mm')}"></td>
+                                <td>
+                                    <span th:text="${sale.customerName}"></span><br>
+                                    <small class="text-muted" th:text="${sale.customerPhone}"></small>
+                                </td>
+                                <td th:text="${sale.salesItems != null ? sale.salesItems.size() : 0}"></td>
+                                <td><span class="badge bg-info" th:text="${sale.paymentMethod}"></span></td>
+                                <td th:text="${'LKR ' + #numbers.formatDecimal(sale.totalAmount, 1, 2)}"></td>
+                                <td th:text="${'LKR ' + #numbers.formatDecimal(sale.discountAmount, 1, 2)}"></td>
+                                <td th:text="${'LKR ' + #numbers.formatDecimal(sale.taxAmount, 1, 2)}"></td>
+                                <td><strong th:text="${'LKR ' + #numbers.formatDecimal(sale.finalAmount, 1, 2)}"></strong></td>
+                                <td><span class="badge" th:class="${sale.returned} ? 'badge bg-warning' : 'badge bg-success'" th:text="${sale.returned} ? 'Returned' : 'Completed'"></span></td>
+                                <td>
+                                    <a class="btn btn-sm btn-outline-primary" th:href="@{/sales-assistant/sales/invoice/{id}(id=${sale.invoiceId})}"><i class="fas fa-eye"></i></a>
+                                    <a class="btn btn-sm btn-outline-warning" th:href="@{/sales-assistant/sales/returns(invoiceId=${sale.invoiceId})}"><i class="fas fa-rotate-left"></i></a>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/premium-ui.js}"></script>
+</body>
+</html>

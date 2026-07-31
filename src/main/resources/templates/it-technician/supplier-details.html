@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Supplier Details - IT Technician</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .sidebar{min-height:100vh;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%)}
+        .sidebar .nav-link{color:rgba(255,255,255,.8);border-radius:8px;margin:2px 0;transition:all .3s ease}
+        .sidebar .nav-link:hover{background-color:rgba(255,255,255,.1);color:#fff;transform:translateX(5px)}
+        .sidebar .nav-link.active{background-color:rgba(255,255,255,.2);color:#fff}
+        .main-content{background-color:#f8f9fa;min-height:100vh}
+        .card{border:none;border-radius:15px;box-shadow:0 4px 6px rgba(0,0,0,.1)}
+        .btn{border-radius:8px;font-weight:500}
+    </style>
+    <link rel="stylesheet" th:href="@{/css/premium-ui.css}">
+</head>
+<body>
+<div class="container-fluid">
+    <div class="row">
+        <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+            <div class="position-sticky pt-3">
+                <div class="text-center mb-4"><h4 class="text-white"><i class="fas fa-shoe-prints me-2"></i>Footware Stock</h4></div>
+                <ul class="nav flex-column">
+                    <li class="nav-item"><a class="nav-link" th:href="@{/it-technician/dashboard}"><i class="fas fa-tachometer-alt me-2"></i>Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/it-technician/users}"><i class="fas fa-users me-2"></i>User Management</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/it-technician/roles}"><i class="fas fa-user-tag me-2"></i>Role Management</a></li>
+                    <li class="nav-item"><a class="nav-link active" th:href="@{/it-technician/suppliers}"><i class="fas fa-truck me-2"></i>Supplier Management</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/management/categories}"><i class="fas fa-layer-group me-2"></i>Category Management</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/management/brands}"><i class="fas fa-tags me-2"></i>Brand Management</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/management/products}"><i class="fas fa-shoe-prints me-2"></i>Product Management</a></li>
+                </ul>
+            </div>
+        </nav>
+        <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
+            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                <h1 class="h2">Supplier Details</h1>
+                <div>
+                    <a th:href="@{/it-technician/suppliers/edit/{id}(id=${supplier.id})}" class="btn btn-primary"><i class="fas fa-edit me-1"></i>Edit</a>
+                    <a th:href="@{/it-technician/suppliers}" class="btn btn-secondary"><i class="fas fa-arrow-left me-1"></i>Back</a>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-lg-8">
+                    <div class="card mb-4">
+                        <div class="card-header bg-primary text-white"><h5 class="mb-0"><i class="fas fa-building me-2"></i>Supplier Profile</h5></div>
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div>
+                                    <p class="text-muted mb-1" th:text="${supplier.supplierCode != null ? supplier.supplierCode : supplier.supplierId}">SUP-0001</p>
+                                    <h3 th:text="${supplier.businessName != null ? supplier.businessName : supplier.supplierName}">Supplier</h3>
+                                </div>
+                                <span th:with="displayStatus=${supplier.status != null ? supplier.status.name() : (supplier.active ? 'ACTIVE' : 'INACTIVE')}"
+                                      class="badge"
+                                      th:classappend="${displayStatus == 'ACTIVE' ? ' bg-success' : (displayStatus == 'BLOCKED' ? ' bg-danger' : ' bg-secondary')}"
+                                      th:text="${displayStatus}">ACTIVE</span>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-md-6"><strong>Contact Person</strong><p th:text="${supplier.contactPerson != null ? supplier.contactPerson : '-'}">-</p></div>
+                                <div class="col-md-6"><strong>Email</strong><p th:text="${supplier.email}">email</p></div>
+                                <div class="col-md-6"><strong>Phone</strong><p th:text="${supplier.phoneNumber != null ? supplier.phoneNumber : supplier.phone}">phone</p></div>
+                                <div class="col-md-6"><strong>Secondary Phone</strong><p th:text="${supplier.secondaryPhoneNumber != null ? supplier.secondaryPhoneNumber : '-'}">-</p></div>
+                                <div class="col-md-6"><strong>City</strong><p th:text="${supplier.city != null ? supplier.city : '-'}">-</p></div>
+                                <div class="col-md-6"><strong>Registration Number</strong><p th:text="${supplier.businessRegistrationNumber != null ? supplier.businessRegistrationNumber : '-'}">-</p></div>
+                                <div class="col-12"><strong>Address</strong><p th:text="${supplier.address != null ? supplier.address : '-'}">-</p></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header"><h5 class="mb-0"><i class="fas fa-shopping-cart me-2"></i>Purchase History</h5></div>
+                        <div class="card-body">
+                            <div th:if="${purchases.empty}" class="text-center text-muted py-3">No purchase records linked to this supplier.</div>
+                            <div th:unless="${purchases.empty}" class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead><tr><th>Purchase ID</th><th>Date</th><th>Status</th><th>Total</th></tr></thead>
+                                    <tbody>
+                                    <tr th:each="purchase : ${purchases}">
+                                        <td th:text="${purchase.purchaseId}">PUR</td>
+                                        <td th:text="${#temporals.format(purchase.purchaseDate, 'yyyy-MM-dd HH:mm')}">date</td>
+                                        <td><span class="badge bg-info" th:text="${purchase.status}">Status</span></td>
+                                        <td th:text="${'LKR ' + #numbers.formatDecimal(purchase.totalAmount != null ? purchase.totalAmount : 0, 1, 2)}">0.00</td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="card mb-4">
+                        <div class="card-header"><h5 class="mb-0"><i class="fas fa-wallet me-2"></i>Payment Details</h5></div>
+                        <div class="card-body">
+                            <p><strong>Payment Terms:</strong><br><span th:text="${supplier.paymentTerms != null ? supplier.paymentTerms : '-'}">-</span></p>
+                            <p><strong>Current Balance:</strong><br><span th:text="${'LKR ' + #numbers.formatDecimal(supplier.currentBalance != null ? supplier.currentBalance : 0, 1, 2)}">0.00</span></p>
+                            <p><strong>Bank Name:</strong><br><span th:text="${supplier.bankName != null ? supplier.bankName : '-'}">-</span></p>
+                            <p><strong>Account Number:</strong><br><span th:text="${supplier.bankAccountNumber != null ? supplier.bankAccountNumber : '-'}">-</span></p>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><h5 class="mb-0"><i class="fas fa-note-sticky me-2"></i>Notes</h5></div>
+                        <div class="card-body">
+                            <p><strong>Products Supplied:</strong></p>
+                            <p class="text-muted" th:text="${supplier.productsSupplied != null ? supplier.productsSupplied : 'No product notes added'}"></p>
+                            <p><strong>Notes:</strong></p>
+                            <p class="text-muted" th:text="${supplier.notes != null ? supplier.notes : 'No notes added'}"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/premium-ui.js}"></script>
+</body>
+</html>

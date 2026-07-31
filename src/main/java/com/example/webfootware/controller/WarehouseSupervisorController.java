@@ -3,14 +3,24 @@ package com.example.webfootware.controller;
 import com.example.webfootware.entity.Stock;
 import com.example.webfootware.observer.StockManager;
 import com.example.webfootware.repository.StockRepository;
+import com.example.webfootware.service.StockService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.math.BigDecimal;
+import java.util.HashMap;
 import java.util.List;
-import java.util.UUID;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Controller
 @RequestMapping("/warehouse-supervisor")
@@ -18,33 +28,30 @@ public class WarehouseSupervisorController {
 
     @Autowired
     private StockRepository stockRepository;
-    
+
     @Autowired
     private StockManager stockManager;
+
+    @Autowired
+    private StockService stockService;
 
     @GetMapping("/dashboard")
     public String dashboard(Model model) {
         List<Stock> allStocks = stockRepository.findAll();
         List<Stock> lowStocks = stockRepository.findLowStockItems();
-        
-        // Calculate total quantity
-        int totalQuantity = allStocks.stream()
-                .mapToInt(Stock::getQuantity)
-                .sum();
-        
+        int totalQuantity = allStocks.stream().mapToInt(stock -> stock.getQuantity() == null ? 0 : stock.getQuantity()).sum();
+
         model.addAttribute("allStocks", allStocks);
         model.addAttribute("lowStocks", lowStocks);
         model.addAttribute("totalItems", allStocks.size());
         model.addAttribute("lowStockCount", lowStocks.size());
         model.addAttribute("totalQuantity", totalQuantity);
-        
         return "warehouse-supervisor/dashboard";
     }
 
     @GetMapping("/stocks")
     public String stocks(Model model) {
-        List<Stock> stocks = stockRepository.findAll();
-        model.addAttribute("stocks", stocks);
+        model.addAttribute("stocks", stockRepository.findAll());
         return "warehouse-supervisor/stocks";
     }
 
@@ -56,64 +63,26 @@ public class WarehouseSupervisorController {
 
     @PostMapping("/stocks/add")
     public String addStock(@ModelAttribute Stock stock, RedirectAttributes redirectAttributes) {
-        System.out.println("\n" + "=".repeat(60));
-        System.out.println("🚀 REAL STOCK ADDITION STARTED");
-        System.out.println("=".repeat(60));
-        System.out.println("🔍 DEBUG: addStock method called!");
-        System.out.println("🔍 DEBUG: StockManager is null: " + (stockManager == null));
-        System.out.println("🔍 DEBUG: Stock object received: " + stock);
-        
         try {
-            // Generate unique item ID
-            String itemId = "ITEM-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-            stock.setItemId(itemId);
-            
-            System.out.println("🔍 DEBUG: Generated item ID: " + itemId);
-            System.out.println("🔍 DEBUG: Stock name: " + stock.getItemName());
-            System.out.println("🔍 DEBUG: Stock quantity: " + stock.getQuantity());
-            
-            // Save stock to database
-            Stock savedStock = stockRepository.save(stock);
-            
-            // Debug logging
-            System.out.println("🔍 DEBUG: Stock saved to database: " + savedStock.getItemName());
-            System.out.println("🔍 DEBUG: About to notify observers...");
-            
-            // Notify observers about stock addition
+            Stock savedStock = stockService.createStock(stock);
             if (stockManager != null) {
-                System.out.println("🔍 DEBUG: StockManager is available, calling notifyStockAdded...");
                 stockManager.notifyStockAdded(savedStock);
-                System.out.println("🔍 DEBUG: notifyStockAdded completed");
-            } else {
-                System.out.println("❌ ERROR: StockManager is null!");
-            }
-            
-            // Check if stock is low and notify
-            if (savedStock.isLowStock()) {
-                System.out.println("🔍 DEBUG: Stock is low, calling notifyStockLow...");
-                if (stockManager != null) {
+                if (savedStock.isLowStock()) {
                     stockManager.notifyStockLow(savedStock);
-                    System.out.println("🔍 DEBUG: notifyStockLow completed");
                 }
             }
-            
-            redirectAttributes.addFlashAttribute("success", "Stock item added successfully");
-            System.out.println("✅ REAL STOCK ADDITION COMPLETED SUCCESSFULLY");
-            System.out.println("=".repeat(60) + "\n");
+            redirectAttributes.addFlashAttribute("success", "Stock item added successfully. Product ID: " + savedStock.getItemId());
         } catch (Exception e) {
-            System.out.println("❌ ERROR in addStock: " + e.getMessage());
-            e.printStackTrace();
             redirectAttributes.addFlashAttribute("error", "Error adding stock item: " + e.getMessage());
-            System.out.println("❌ REAL STOCK ADDITION FAILED");
-            System.out.println("=".repeat(60) + "\n");
         }
         return "redirect:/warehouse-supervisor/stocks";
     }
 
     @GetMapping("/stocks/edit/{id}")
-    public String editStockForm(@PathVariable Long id, Model model) {
+    public String editStockForm(@PathVariable Long id, Model model, RedirectAttributes redirectAttributes) {
         Stock stock = stockRepository.findById(id).orElse(null);
         if (stock == null) {
+            redirectAttributes.addFlashAttribute("error", "Stock item not found");
             return "redirect:/warehouse-supervisor/stocks";
         }
         model.addAttribute("stock", stock);
@@ -123,42 +92,18 @@ public class WarehouseSupervisorController {
     @PostMapping("/stocks/update")
     public String updateStock(@ModelAttribute Stock stock, RedirectAttributes redirectAttributes) {
         try {
-            Stock existingStock = stockRepository.findById(stock.getId()).orElse(null);
-            if (existingStock != null) {
-                // Store old stock for comparison
-                Stock oldStock = new Stock();
-                oldStock.setId(existingStock.getId());
-                oldStock.setItemId(existingStock.getItemId());
-                oldStock.setItemName(existingStock.getItemName());
-                oldStock.setType(existingStock.getType());
-                oldStock.setGender(existingStock.getGender());
-                oldStock.setQuantity(existingStock.getQuantity());
-                oldStock.setPrice(existingStock.getPrice());
-                oldStock.setImagePath(existingStock.getImagePath());
-                oldStock.setLowStockThreshold(existingStock.getLowStockThreshold());
-                
-                // Update stock properties
-                existingStock.setItemName(stock.getItemName());
-                existingStock.setType(stock.getType());
-                existingStock.setGender(stock.getGender());
-                existingStock.setQuantity(stock.getQuantity());
-                existingStock.setPrice(stock.getPrice());
-                existingStock.setImagePath(stock.getImagePath());
-                existingStock.setLowStockThreshold(stock.getLowStockThreshold());
-                
-                // Save updated stock
-                Stock updatedStock = stockRepository.save(existingStock);
-                
-                // Notify observers about stock update
+            Stock existingStock = stockRepository.findById(stock.getId())
+                    .orElseThrow(() -> new IllegalArgumentException("Stock item not found"));
+            Stock oldStock = copyStock(existingStock);
+            Stock updatedStock = stockService.updateExistingStock(stock);
+
+            if (stockManager != null) {
                 stockManager.notifyStockUpdated(oldStock, updatedStock);
-                
-                // Check if stock became low after update
                 if (updatedStock.isLowStock()) {
                     stockManager.notifyStockLow(updatedStock);
                 }
-                
-                redirectAttributes.addFlashAttribute("success", "Stock item updated successfully");
             }
+            redirectAttributes.addFlashAttribute("success", "Stock item updated successfully");
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("error", "Error updating stock item: " + e.getMessage());
         }
@@ -168,20 +113,16 @@ public class WarehouseSupervisorController {
     @PostMapping("/stocks/delete/{id}")
     public String deleteStock(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         try {
-            // Get stock before deletion for notification
             Stock stockToDelete = stockRepository.findById(id).orElse(null);
-            
-            if (stockToDelete != null) {
-                // Delete stock from database
-                stockRepository.deleteById(id);
-                
-                // Notify observers about stock deletion
-                stockManager.notifyStockDeleted(stockToDelete);
-                
-                redirectAttributes.addFlashAttribute("success", "Stock item deleted successfully");
-            } else {
+            if (stockToDelete == null) {
                 redirectAttributes.addFlashAttribute("error", "Stock item not found");
+                return "redirect:/warehouse-supervisor/stocks";
             }
+            stockRepository.deleteById(id);
+            if (stockManager != null) {
+                stockManager.notifyStockDeleted(stockToDelete);
+            }
+            redirectAttributes.addFlashAttribute("success", "Stock item deleted successfully");
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("error", "Error deleting stock item: " + e.getMessage());
         }
@@ -190,40 +131,79 @@ public class WarehouseSupervisorController {
 
     @GetMapping("/low-stocks")
     public String lowStocks(Model model) {
-        List<Stock> lowStocks = stockRepository.findLowStockItems();
-        model.addAttribute("lowStocks", lowStocks);
+        model.addAttribute("lowStocks", stockRepository.findLowStockItems());
         return "warehouse-supervisor/low-stocks";
     }
-    
+
     @GetMapping("/test-observers")
     public String testObservers(RedirectAttributes redirectAttributes) {
-        System.out.println("🧪 TESTING OBSERVER SYSTEM...");
-        System.out.println("🔍 DEBUG: StockManager is null: " + (stockManager == null));
-        
-        // Create a test stock item
         Stock testStock = new Stock();
-        testStock.setItemId("TEST-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
+        testStock.setItemId("TEST-OBSERVER");
         testStock.setItemName("Test Observer Item");
         testStock.setType(Stock.ItemType.FLIP_FLOPS);
         testStock.setGender(Stock.Gender.MEN);
-        testStock.setQuantity(5); // Low stock
-        testStock.setPrice(java.math.BigDecimal.valueOf(19.99));
+        testStock.setQuantity(5);
+        testStock.setPrice(BigDecimal.valueOf(19.99));
         testStock.setLowStockThreshold(10);
-        
-        System.out.println("🔍 DEBUG: Created test stock: " + testStock.getItemName());
-        
-        // Test observer notifications
+        testStock.setReorderLevel(10);
+
         if (stockManager != null) {
-            System.out.println("🔍 DEBUG: Calling notifyStockAdded...");
             stockManager.notifyStockAdded(testStock);
-            System.out.println("🔍 DEBUG: Calling notifyStockLow...");
             stockManager.notifyStockLow(testStock);
-            System.out.println("🔍 DEBUG: Observer test completed");
-        } else {
-            System.out.println("❌ ERROR: StockManager is null in test method!");
         }
-        
-        redirectAttributes.addFlashAttribute("success", "Observer test completed - check console for messages");
+        redirectAttributes.addFlashAttribute("success", "Observer test completed");
         return "redirect:/warehouse-supervisor/stocks";
+    }
+
+    @GetMapping("/api/stocks")
+    @ResponseBody
+    public List<Map<String, Object>> stocksApi(@RequestParam(required = false) String search) {
+        return stockService.search(search).stream().map(stock -> {
+            Map<String, Object> item = new HashMap<>();
+            item.put("id", stock.getId());
+            item.put("productId", stock.getItemId());
+            item.put("sku", stock.getSku() == null ? "" : stock.getSku());
+            item.put("barcode", stock.getBarcode() == null ? "" : stock.getBarcode());
+            item.put("productName", stock.getItemName());
+            item.put("category", stock.getType() == null ? "" : stock.getType().name());
+            item.put("brand", stock.getBrand() == null ? "" : stock.getBrand());
+            item.put("size", stock.getSize() == null ? "" : stock.getSize());
+            item.put("colour", stock.getColour() == null ? "" : stock.getColour());
+            item.put("costPrice", stock.getCostPrice() == null ? BigDecimal.ZERO : stock.getCostPrice());
+            item.put("sellingPrice", stock.getEffectiveSellingPrice() == null ? BigDecimal.ZERO : stock.getEffectiveSellingPrice());
+            item.put("availableQuantity", stock.getQuantity() == null ? 0 : stock.getQuantity());
+            item.put("minimumStockLevel", stock.getLowStockThreshold() == null ? 0 : stock.getLowStockThreshold());
+            item.put("reorderLevel", stock.getEffectiveReorderLevel());
+            item.put("stockStatus", stock.getStockStatus());
+            item.put("storageLocation", stock.getStorageLocation() == null ? "" : stock.getStorageLocation());
+            item.put("productStatus", stock.getProductStatus() == null ? Stock.ProductStatus.ACTIVE.name() : stock.getProductStatus().name());
+            item.put("lastUpdated", stock.getUpdatedAt() == null ? stock.getCreatedAt().toString() : stock.getUpdatedAt().toString());
+            return item;
+        }).collect(Collectors.toList());
+    }
+
+    private Stock copyStock(Stock stock) {
+        Stock oldStock = new Stock();
+        oldStock.setId(stock.getId());
+        oldStock.setItemId(stock.getItemId());
+        oldStock.setSku(stock.getSku());
+        oldStock.setBarcode(stock.getBarcode());
+        oldStock.setItemName(stock.getItemName());
+        oldStock.setProductDescription(stock.getProductDescription());
+        oldStock.setType(stock.getType());
+        oldStock.setGender(stock.getGender());
+        oldStock.setQuantity(stock.getQuantity());
+        oldStock.setPrice(stock.getPrice());
+        oldStock.setCostPrice(stock.getCostPrice());
+        oldStock.setSellingPrice(stock.getSellingPrice());
+        oldStock.setBrand(stock.getBrand());
+        oldStock.setSize(stock.getSize());
+        oldStock.setColour(stock.getColour());
+        oldStock.setImagePath(stock.getImagePath());
+        oldStock.setLowStockThreshold(stock.getLowStockThreshold());
+        oldStock.setReorderLevel(stock.getReorderLevel());
+        oldStock.setStorageLocation(stock.getStorageLocation());
+        oldStock.setProductStatus(stock.getProductStatus());
+        return oldStock;
     }
 }

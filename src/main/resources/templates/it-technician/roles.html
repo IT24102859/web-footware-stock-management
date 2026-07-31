@@ -51,6 +51,7 @@
             border-radius: 20px;
         }
     </style>
+    <link rel="stylesheet" th:href="@{/css/premium-ui.css}">
 </head>
 <body>
     <div class="container-fluid">
@@ -83,6 +84,15 @@
                                 Role Management
                             </a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/it-technician/suppliers}">
+                                <i class="fas fa-truck me-2"></i>
+                                Supplier Management
+                            </a>
+                        </li>
+                        <li class="nav-item"><a class="nav-link" th:href="@{/management/categories}"><i class="fas fa-layer-group me-2"></i>Category Management</a></li>
+                        <li class="nav-item"><a class="nav-link" th:href="@{/management/brands}"><i class="fas fa-tags me-2"></i>Brand Management</a></li>
+                        <li class="nav-item"><a class="nav-link" th:href="@{/management/products}"><i class="fas fa-shoe-prints me-2"></i>Product Management</a></li>
                     </ul>
                 </div>
             </nav>
@@ -275,5 +285,6 @@
             });
         }, 5000);
     </script>
+    <script th:src="@{/js/premium-ui.js}"></script>
 </body>
 </html>

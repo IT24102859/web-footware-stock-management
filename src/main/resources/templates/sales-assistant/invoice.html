@@ -48,6 +48,7 @@
             .main-content { background: white !important; }
         }
     </style>
+    <link rel="stylesheet" th:href="@{/css/premium-ui.css}">
 </head>
 <body>
     <div class="container-fluid py-4">
@@ -73,8 +74,10 @@
                     </div>
                     <div class="col-md-6 text-md-end">
                         <h6 class="text-muted">Customer Information</h6>
-                        <p class="mb-1"><strong>Customer:</strong> Walk-in Customer</p>
-                        <p class="mb-0"><strong>Payment:</strong> Cash</p>
+                        <p class="mb-1"><strong>Customer:</strong> <span th:text="${sales.customerName}"></span></p>
+                        <p class="mb-1" th:if="${sales.customerPhone != null}"><strong>Phone:</strong> <span th:text="${sales.customerPhone}"></span></p>
+                        <p class="mb-1" th:if="${sales.customerEmail != null}"><strong>Email:</strong> <span th:text="${sales.customerEmail}"></span></p>
+                        <p class="mb-0"><strong>Payment:</strong> <span class="badge bg-info" th:text="${sales.paymentMethod}"></span></p>
                     </div>
                 </div>
 
@@ -158,6 +161,10 @@
                                     <td><strong>Discount Amount:</strong></td>
                                     <td class="text-end text-success" th:text="'-LKR ' + ${#numbers.formatDecimal(sales.discountAmount, 1, 2)}"></td>
                                 </tr>
+                                <tr th:if="${sales.taxAmount != null && sales.taxAmount > 0}">
+                                    <td><strong>Tax Amount:</strong></td>
+                                    <td class="text-end" th:text="${'LKR ' + #numbers.formatDecimal(sales.taxAmount, 1, 2)}"></td>
+                                </tr>
                                 <tr th:if="${sales.promotion != null}">
                                     <td><strong>Savings:</strong></td>
                                     <td class="text-end text-success" th:text="'You saved LKR ' + ${#numbers.formatDecimal(sales.discountAmount, 1, 2)}"></td>
@@ -184,6 +191,9 @@
                     </button>
                     <a th:href="@{/sales-assistant/dashboard}" class="btn btn-secondary">
                         <i class="fas fa-arrow-left me-1"></i>Back to Dashboard
+                    </a>
+                    <a th:href="@{/sales-assistant/sales/history}" class="btn btn-outline-primary">
+                        <i class="fas fa-clock-rotate-left me-1"></i>Sales History
                     </a>
                 </div>
             </div>
@@ -213,5 +223,6 @@
         // Auto-print when invoice is loaded (optional)
         // window.onload = function() { window.print(); }
     </script>
+    <script th:src="@{/js/premium-ui.js}"></script>
 </body>
 </html>

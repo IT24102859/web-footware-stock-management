@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Supplier Profile</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/premium-ui.css}">
+</head>
+<body>
+<div class="container-fluid">
+    <div class="row">
+        <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+            <div class="position-sticky pt-3">
+                <div class="text-center mb-4">
+                    <h4 class="text-white"><i class="fas fa-shoe-prints me-2"></i>Footware Stock</h4>
+                </div>
+                <ul class="nav flex-column">
+                    <li class="nav-item"><a class="nav-link" th:href="@{/shop-manager/dashboard}"><i class="fas fa-tachometer-alt me-2"></i>Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/shop-manager/stocks}"><i class="fas fa-boxes me-2"></i>Stock Levels</a></li>
+                    <li class="nav-item"><a class="nav-link active" th:href="@{/shop-manager/suppliers}"><i class="fas fa-truck me-2"></i>Manage Suppliers</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/shop-manager/purchases}"><i class="fas fa-shopping-cart me-2"></i>Purchase Orders</a></li>
+                </ul>
+            </div>
+        </nav>
+        <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
+            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                <h1 class="h2">Supplier Profile</h1>
+                <div class="btn-toolbar">
+                    <a th:href="@{/shop-manager/suppliers/edit/{id}(id=${supplier.id})}" class="btn btn-primary me-2"><i class="fas fa-edit me-1"></i>Edit</a>
+                    <a th:href="@{/shop-manager/suppliers}" class="btn btn-secondary"><i class="fas fa-arrow-left me-1"></i>Back</a>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-lg-4 mb-4">
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <p class="text-muted mb-1" th:text="${supplier.supplierCode != null ? supplier.supplierCode : supplier.supplierId}"></p>
+                                    <h3 th:text="${supplier.businessName != null ? supplier.businessName : supplier.supplierName}"></h3>
+                                </div>
+                                <span class="badge" th:class="${supplier.status.name() == 'ACTIVE' ? 'badge bg-success' : (supplier.status.name() == 'BLOCKED' ? 'badge bg-danger' : 'badge bg-secondary')}" th:text="${supplier.status}"></span>
+                            </div>
+                            <hr>
+                            <p><i class="fas fa-user me-2 text-info"></i><span th:text="${supplier.contactPerson}"></span></p>
+                            <p><i class="fas fa-phone me-2 text-info"></i><span th:text="${supplier.phoneNumber != null ? supplier.phoneNumber : supplier.phone}"></span></p>
+                            <p><i class="fas fa-phone-volume me-2 text-info"></i><span th:text="${supplier.secondaryPhoneNumber != null ? supplier.secondaryPhoneNumber : 'No secondary phone'}"></span></p>
+                            <p><i class="fas fa-envelope me-2 text-info"></i><span th:text="${supplier.email}"></span></p>
+                            <p><i class="fas fa-location-dot me-2 text-info"></i><span th:text="${supplier.address}"></span></p>
+                            <p><i class="fas fa-file-contract me-2 text-info"></i><span th:text="${supplier.businessRegistrationNumber}"></span></p>
+                            <p><i class="fas fa-building-columns me-2 text-info"></i><span th:text="${supplier.bankName != null ? supplier.bankName : 'No bank name'}"></span></p>
+                            <p><i class="fas fa-credit-card me-2 text-info"></i><span th:text="${supplier.bankAccountNumber != null ? supplier.bankAccountNumber : 'No account number'}"></span></p>
+                            <p><i class="fas fa-wallet me-2 text-info"></i><span th:text="${'Current Balance: LKR ' + #numbers.formatDecimal(supplier.currentBalance != null ? supplier.currentBalance : 0, 1, 2)}"></span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-8 mb-4">
+                    <div class="row">
+                        <div class="col-md-3 mb-3"><div class="card text-center"><div class="card-body"><h4 th:text="${performance.totalOrders}">0</h4><p class="text-muted mb-0">Orders</p></div></div></div>
+                        <div class="col-md-3 mb-3"><div class="card text-center"><div class="card-body"><h4 th:text="${performance.completedOrders}">0</h4><p class="text-muted mb-0">Completed</p></div></div></div>
+                        <div class="col-md-3 mb-3"><div class="card text-center"><div class="card-body"><h4 th:text="${performance.pendingOrders}">0</h4><p class="text-muted mb-0">Pending</p></div></div></div>
+                        <div class="col-md-3 mb-3"><div class="card text-center"><div class="card-body"><h4 th:text="${'LKR ' + #numbers.formatDecimal(performance.totalPurchased, 1, 2)}">0</h4><p class="text-muted mb-0">Purchased</p></div></div></div>
+                    </div>
+
+                    <div class="card mb-4">
+                        <div class="card-header"><h5 class="mb-0"><i class="fas fa-boxes me-2"></i>Supplied Products & Terms</h5></div>
+                        <div class="card-body">
+                            <p><strong>Products Supplied:</strong></p>
+                            <p class="text-muted" th:text="${supplier.productsSupplied != null ? supplier.productsSupplied : 'No supplied product notes added'}"></p>
+                            <p><strong>Payment Terms:</strong></p>
+                            <p class="text-muted" th:text="${supplier.paymentTerms != null ? supplier.paymentTerms : 'No payment terms added'}"></p>
+                            <p><strong>Bank Details:</strong></p>
+                            <p class="text-muted" th:text="${supplier.bankDetails != null ? supplier.bankDetails : 'No bank details added'}"></p>
+                            <p><strong>Notes:</strong></p>
+                            <p class="text-muted" th:text="${supplier.notes != null ? supplier.notes : 'No notes added'}"></p>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header"><h5 class="mb-0"><i class="fas fa-clock-rotate-left me-2"></i>Purchase History</h5></div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead class="table-dark">
+                                    <tr><th>Purchase ID</th><th>Date</th><th>Status</th><th>Total</th><th>Notes</th></tr>
+                                    </thead>
+                                    <tbody>
+                                    <tr th:each="purchase : ${purchases}">
+                                        <td th:text="${purchase.purchaseId}"></td>
+                                        <td th:text="${#temporals.format(purchase.purchaseDate, 'yyyy-MM-dd HH:mm')}"></td>
+                                        <td><span class="badge bg-info" th:text="${purchase.status}"></span></td>
+                                        <td th:text="${'LKR ' + #numbers.formatDecimal(purchase.totalAmount, 1, 2)}"></td>
+                                        <td th:text="${purchase.notes}"></td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/premium-ui.js}"></script>
+</body>
+</html>

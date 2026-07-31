@@ -2,7 +2,12 @@ package com.example.webfootware.controller;
 
 import com.example.webfootware.entity.*;
 import com.example.webfootware.repository.*;
+import com.example.webfootware.service.SupplierService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -12,6 +17,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Controller
@@ -26,6 +32,9 @@ public class ShopManagerController {
 
     @Autowired
     private PurchaseRepository purchaseRepository;
+
+    @Autowired
+    private SupplierService supplierService;
 
 
     @GetMapping("/dashboard")
@@ -87,8 +96,17 @@ public class ShopManagerController {
     }
 
     @GetMapping("/suppliers")
-    public String suppliers(Model model) {
-        List<Supplier> suppliers = supplierRepository.findAll();
+    public String suppliers(Model model,
+                            @RequestParam(required = false) String search,
+                            @RequestParam(required = false) SupplierStatus status,
+                            @RequestParam(defaultValue = "0") int page,
+                            @RequestParam(defaultValue = "9") int size,
+                            @RequestParam(defaultValue = "businessName") String sort,
+                            @RequestParam(defaultValue = "asc") String direction) {
+        Sort.Direction sortDirection = "desc".equalsIgnoreCase(direction) ? Sort.Direction.DESC : Sort.Direction.ASC;
+        Pageable pageable = PageRequest.of(page, size, Sort.by(sortDirection, sort));
+        Page<Supplier> supplierPage = supplierService.findSuppliersPage(search, status, pageable);
+        List<Supplier> suppliers = supplierPage.getContent();
         
         // Calculate counts
         long activeSupplierCount = suppliers.stream().filter(Supplier::isActive).count();
@@ -97,6 +115,13 @@ public class ShopManagerController {
         model.addAttribute("suppliers", suppliers);
         model.addAttribute("activeSupplierCount", activeSupplierCount);
         model.addAttribute("inactiveSupplierCount", inactiveSupplierCount);
+        model.addAttribute("search", search);
+        model.addAttribute("status", status);
+        model.addAttribute("supplierPage", supplierPage);
+        model.addAttribute("currentPage", page);
+        model.addAttribute("sort", sort);
+        model.addAttribute("direction", direction);
+        model.addAttribute("statuses", SupplierStatus.values());
         
         return "shop-manager/suppliers";
     }
@@ -110,12 +135,8 @@ public class ShopManagerController {
     @PostMapping("/suppliers/add")
     public String addSupplier(@ModelAttribute Supplier supplier, RedirectAttributes redirectAttributes) {
         try {
-            // Generate supplier ID
-            String supplierId = "SUP-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-            supplier.setSupplierId(supplierId);
-            
-            supplierRepository.save(supplier);
-            redirectAttributes.addFlashAttribute("success", "Supplier added successfully. Supplier ID: " + supplierId);
+            Supplier savedSupplier = supplierService.createSupplier(supplier);
+            redirectAttributes.addFlashAttribute("success", "Supplier added successfully. Supplier ID: " + savedSupplier.getSupplierId());
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("error", "Error adding supplier: " + e.getMessage());
         }
@@ -132,26 +153,29 @@ public class ShopManagerController {
         return "shop-manager/edit-supplier";
     }
 
+    @GetMapping("/suppliers/details/{id}")
+    public String supplierDetails(@PathVariable Long id, Model model, RedirectAttributes redirectAttributes) {
+        return supplierProfile(id, model, redirectAttributes);
+    }
+
+    @GetMapping("/suppliers/profile/{id}")
+    public String supplierProfile(@PathVariable Long id, Model model, RedirectAttributes redirectAttributes) {
+        Supplier supplier = supplierRepository.findById(id).orElse(null);
+        if (supplier == null) {
+            redirectAttributes.addFlashAttribute("error", "Supplier not found");
+            return "redirect:/shop-manager/suppliers";
+        }
+        model.addAttribute("supplier", supplier);
+        model.addAttribute("purchases", purchaseRepository.findBySupplierOrderByPurchaseDateDesc(supplier));
+        model.addAttribute("performance", supplierService.getPerformance(supplier));
+        return "shop-manager/supplier-profile";
+    }
+
     @PostMapping("/suppliers/update")
     public String updateSupplier(@ModelAttribute Supplier supplier, RedirectAttributes redirectAttributes) {
         try {
-            Supplier existingSupplier = supplierRepository.findById(supplier.getId()).orElse(null);
-            if (existingSupplier != null) {
-                existingSupplier.setSupplierName(supplier.getSupplierName());
-                existingSupplier.setContactPerson(supplier.getContactPerson());
-                existingSupplier.setEmail(supplier.getEmail());
-                existingSupplier.setPhone(supplier.getPhone());
-                existingSupplier.setAddress(supplier.getAddress());
-                existingSupplier.setCity(supplier.getCity());
-                existingSupplier.setState(supplier.getState());
-                existingSupplier.setZipCode(supplier.getZipCode());
-                existingSupplier.setCountry(supplier.getCountry());
-                existingSupplier.setNotes(supplier.getNotes());
-                existingSupplier.setActive(supplier.isActive());
-                
-                supplierRepository.save(existingSupplier);
-                redirectAttributes.addFlashAttribute("success", "Supplier updated successfully");
-            }
+            supplierService.updateSupplier(supplier);
+            redirectAttributes.addFlashAttribute("success", "Supplier updated successfully");
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("error", "Error updating supplier: " + e.getMessage());
         }
@@ -161,12 +185,41 @@ public class ShopManagerController {
     @PostMapping("/suppliers/delete/{id}")
     public String deleteSupplier(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         try {
-            supplierRepository.deleteById(id);
+            supplierService.deleteSupplier(id);
             redirectAttributes.addFlashAttribute("success", "Supplier deleted successfully");
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("error", "Error deleting supplier: " + e.getMessage());
         }
         return "redirect:/shop-manager/suppliers";
+    }
+
+    @PostMapping("/suppliers/status/{id}")
+    public String updateSupplierStatus(@PathVariable Long id,
+                                       @RequestParam SupplierStatus status,
+                                       RedirectAttributes redirectAttributes) {
+        try {
+            supplierService.updateStatus(id, status);
+            redirectAttributes.addFlashAttribute("success", "Supplier status updated successfully");
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("error", "Error updating supplier status: " + e.getMessage());
+        }
+        return "redirect:/shop-manager/suppliers";
+    }
+
+    @GetMapping("/api/suppliers")
+    @ResponseBody
+    public List<Map<String, Object>> suppliersApi(@RequestParam(required = false) String search,
+                                                  @RequestParam(required = false) String status) {
+        return supplierService.findSuppliers(search, status).stream().map(supplier -> Map.<String, Object>of(
+                "id", supplier.getId(),
+                "supplierCode", supplier.getSupplierCode(),
+                "businessName", supplier.getBusinessName(),
+                "contactPerson", supplier.getContactPerson() == null ? "" : supplier.getContactPerson(),
+                "phone", supplier.getPhoneNumber(),
+                "email", supplier.getEmail(),
+                "currentBalance", supplier.getCurrentBalance() == null ? BigDecimal.ZERO : supplier.getCurrentBalance(),
+                "status", supplier.getStatus().name()
+        )).toList();
     }
 
     @GetMapping("/purchases")

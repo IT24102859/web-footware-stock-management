@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Return Sales</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/premium-ui.css}">
+</head>
+<body>
+<div class="container-fluid">
+    <div class="row">
+        <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+            <div class="position-sticky pt-3">
+                <div class="text-center mb-4"><h4 class="text-white"><i class="fas fa-shoe-prints me-2"></i>Footware Stock</h4></div>
+                <ul class="nav flex-column">
+                    <li class="nav-item"><a class="nav-link" th:href="@{/sales-assistant/dashboard}"><i class="fas fa-chart-line me-2"></i>Sales Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/sales-assistant/sales/new}"><i class="fas fa-cash-register me-2"></i>New Sale</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/sales-assistant/sales/history}"><i class="fas fa-clock-rotate-left me-2"></i>Sales History</a></li>
+                    <li class="nav-item"><a class="nav-link active" th:href="@{/sales-assistant/sales/returns}"><i class="fas fa-rotate-left me-2"></i>Return Sales</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/sales-assistant/stocks}"><i class="fas fa-boxes me-2"></i>View Stocks</a></li>
+                </ul>
+            </div>
+        </nav>
+        <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
+            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                <h1 class="h2">Return Sales</h1>
+                <a th:href="@{/logout}" class="btn btn-outline-danger"><i class="fas fa-sign-out-alt me-1"></i>Logout</a>
+            </div>
+
+            <div th:if="${success}" class="alert alert-success alert-dismissible fade show"><i class="fas fa-check-circle me-2"></i><span th:text="${success}"></span><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+            <div th:if="${error}" class="alert alert-danger alert-dismissible fade show"><i class="fas fa-exclamation-circle me-2"></i><span th:text="${error}"></span><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+
+            <div class="row">
+                <div class="col-lg-5 mb-4">
+                    <div class="card">
+                        <div class="card-header"><h5 class="mb-0"><i class="fas fa-search me-2"></i>Find Invoice</h5></div>
+                        <div class="card-body">
+                            <form th:action="@{/sales-assistant/sales/returns}" method="get" class="d-flex gap-2">
+                                <input class="form-control" name="invoiceId" th:value="${invoiceId}" placeholder="Enter invoice ID">
+                                <button class="btn btn-primary" type="submit">Search</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="card mt-4" th:if="${sales != null}">
+                        <div class="card-header"><h5 class="mb-0"><i class="fas fa-rotate-left me-2"></i>Return Item</h5></div>
+                        <div class="card-body">
+                            <form th:action="@{/sales-assistant/sales/returns}" method="post">
+                                <input type="hidden" name="invoiceId" th:value="${sales.invoiceId}">
+                                <div class="mb-3">
+                                    <label class="form-label">Invoice</label>
+                                    <input class="form-control" th:value="${sales.invoiceId}" readonly>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Sold Item</label>
+                                    <select name="salesItemId" class="form-select" required>
+                                        <option value="">Select item</option>
+                                        <option th:each="item : ${sales.salesItems}" th:value="${item.id}" th:text="${item.stock.itemName + ' | Qty: ' + item.quantity + ' | LKR ' + item.unitPrice}"></option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Return Quantity</label>
+                                    <input type="number" name="quantity" class="form-control" min="1" value="1" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Reason</label>
+                                    <textarea name="reason" class="form-control" rows="3" placeholder="Damaged item, wrong size, customer request..."></textarea>
+                                </div>
+                                <button class="btn btn-warning w-100" type="submit"><i class="fas fa-rotate-left me-2"></i>Process Return & Restore Stock</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-7">
+                    <div class="card">
+                        <div class="card-header"><h5 class="mb-0"><i class="fas fa-list me-2"></i>Return Records</h5></div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead class="table-dark">
+                                    <tr>
+                                        <th>Return ID</th>
+                                        <th>Invoice</th>
+                                        <th>Product</th>
+                                        <th>Qty</th>
+                                        <th>Refund</th>
+                                        <th>Date</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    <tr th:each="itemReturn : ${returns}">
+                                        <td th:text="${itemReturn.returnId}"></td>
+                                        <td th:text="${itemReturn.sales.invoiceId}"></td>
+                                        <td th:text="${itemReturn.stock.itemName}"></td>
+                                        <td th:text="${itemReturn.quantity}"></td>
+                                        <td th:text="${'LKR ' + #numbers.formatDecimal(itemReturn.refundAmount, 1, 2)}"></td>
+                                        <td th:text="${#temporals.format(itemReturn.returnDate, 'yyyy-MM-dd HH:mm')}"></td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/premium-ui.js}"></script>
+</body>
+</html>

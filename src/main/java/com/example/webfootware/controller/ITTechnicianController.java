@@ -1,9 +1,14 @@
 package com.example.webfootware.controller;
 
 import com.example.webfootware.entity.Role;
+import com.example.webfootware.entity.Supplier;
 import com.example.webfootware.entity.User;
 import com.example.webfootware.repository.RoleRepository;
+import com.example.webfootware.repository.SupplierRepository;
 import com.example.webfootware.repository.UserRepository;
+import com.example.webfootware.repository.CategoryRepository;
+import com.example.webfootware.repository.BrandRepository;
+import com.example.webfootware.repository.ProductRepository;
 import com.example.webfootware.security.SecurityConfig;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
@@ -25,14 +30,31 @@ public class ITTechnicianController {
     private RoleRepository roleRepository;
 
     @Autowired
+    private SupplierRepository supplierRepository;
+
+    @Autowired
+    private CategoryRepository categoryRepository;
+
+    @Autowired
+    private BrandRepository brandRepository;
+
+    @Autowired
+    private ProductRepository productRepository;
+
+    @Autowired
     private SecurityConfig securityConfig;
 
     @GetMapping("/dashboard")
     public String dashboard(Model model) {
         List<User> users = userRepository.findAll();
         List<Role> roles = roleRepository.findAll();
+        List<Supplier> suppliers = supplierRepository.findAll();
         model.addAttribute("users", users);
         model.addAttribute("roles", roles);
+        model.addAttribute("suppliers", suppliers);
+        model.addAttribute("categoryCount", categoryRepository.count());
+        model.addAttribute("brandCount", brandRepository.count());
+        model.addAttribute("productCount", productRepository.countByDeletedFalse());
         return "it-technician/dashboard";
     }
 

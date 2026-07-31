@@ -43,9 +43,19 @@ public class Sales {
     
     @Column(precision = 10, scale = 2)
     private BigDecimal discountAmount = BigDecimal.ZERO;
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal taxAmount = BigDecimal.ZERO;
     
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal finalAmount;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private PaymentMethod paymentMethod = PaymentMethod.CASH;
+
+    @Column(nullable = false)
+    private boolean returned = false;
     
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "promotion_id")
@@ -56,4 +66,8 @@ public class Sales {
     
     @Column(length = 1000)
     private String notes;
+
+    public enum PaymentMethod {
+        CASH, CARD, ONLINE
+    }
 }

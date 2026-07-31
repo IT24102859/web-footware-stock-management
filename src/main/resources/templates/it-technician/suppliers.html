@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Supplier Management - IT Technician</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .sidebar{min-height:100vh;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%)}
+        .sidebar .nav-link{color:rgba(255,255,255,.8);border-radius:8px;margin:2px 0;transition:all .3s ease}
+        .sidebar .nav-link:hover{background-color:rgba(255,255,255,.1);color:#fff;transform:translateX(5px)}
+        .sidebar .nav-link.active{background-color:rgba(255,255,255,.2);color:#fff}
+        .main-content{background-color:#f8f9fa;min-height:100vh}
+        .card{border:none;border-radius:15px;box-shadow:0 4px 6px rgba(0,0,0,.1)}
+        .btn{border-radius:8px;font-weight:500}
+        .table{border-radius:10px;overflow:hidden}
+        .badge{border-radius:20px}
+    </style>
+    <link rel="stylesheet" th:href="@{/css/premium-ui.css}">
+</head>
+<body>
+<div class="container-fluid">
+    <div class="row">
+        <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+            <div class="position-sticky pt-3">
+                <div class="text-center mb-4">
+                    <h4 class="text-white"><i class="fas fa-shoe-prints me-2"></i>Footware Stock</h4>
+                </div>
+                <ul class="nav flex-column">
+                    <li class="nav-item"><a class="nav-link" th:href="@{/it-technician/dashboard}"><i class="fas fa-tachometer-alt me-2"></i>Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/it-technician/users}"><i class="fas fa-users me-2"></i>User Management</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/it-technician/roles}"><i class="fas fa-user-tag me-2"></i>Role Management</a></li>
+                    <li class="nav-item"><a class="nav-link active" th:href="@{/it-technician/suppliers}"><i class="fas fa-truck me-2"></i>Supplier Management</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/management/categories}"><i class="fas fa-layer-group me-2"></i>Category Management</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/management/brands}"><i class="fas fa-tags me-2"></i>Brand Management</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/management/products}"><i class="fas fa-shoe-prints me-2"></i>Product Management</a></li>
+                </ul>
+            </div>
+        </nav>
+
+        <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
+            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                <h1 class="h2">Supplier Management</h1>
+                <div>
+                    <a th:href="@{/it-technician/suppliers/add}" class="btn btn-primary"><i class="fas fa-plus me-2"></i>Add Supplier</a>
+                    <a class="btn btn-outline-danger" th:href="@{/logout}"><i class="fas fa-sign-out-alt me-1"></i>Logout</a>
+                </div>
+            </div>
+
+            <div th:if="${success}" class="alert alert-success alert-dismissible fade show"><i class="fas fa-check-circle me-2"></i><span th:text="${success}"></span><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+            <div th:if="${error}" class="alert alert-danger alert-dismissible fade show"><i class="fas fa-exclamation-circle me-2"></i><span th:text="${error}"></span><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+
+            <div class="row mb-4">
+                <div class="col-md-4"><div class="card text-center"><div class="card-body"><i class="fas fa-check-circle text-success fa-2x mb-2"></i><h4 th:text="${activeSupplierCount}">0</h4><p class="text-muted mb-0">Active Suppliers</p></div></div></div>
+                <div class="col-md-4"><div class="card text-center"><div class="card-body"><i class="fas fa-pause-circle text-secondary fa-2x mb-2"></i><h4 th:text="${inactiveSupplierCount}">0</h4><p class="text-muted mb-0">Inactive Suppliers</p></div></div></div>
+                <div class="col-md-4"><div class="card text-center"><div class="card-body"><i class="fas fa-ban text-danger fa-2x mb-2"></i><h4 th:text="${blockedSupplierCount}">0</h4><p class="text-muted mb-0">Blocked Suppliers</p></div></div></div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-body">
+                    <form class="row g-3" method="get" th:action="@{/it-technician/suppliers}">
+                        <div class="col-md-5">
+                            <input class="form-control" name="search" th:value="${search}" placeholder="Search business name, code, or contact person">
+                        </div>
+                        <div class="col-md-3">
+                            <select class="form-select" name="status">
+                                <option value="">All Statuses</option>
+                                <option th:each="supplierStatus : ${statuses}" th:value="${supplierStatus}" th:text="${supplierStatus}" th:selected="${status == supplierStatus}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <select class="form-select" name="sort">
+                                <option value="businessName" th:selected="${sort == 'businessName'}">Business Name</option>
+                                <option value="supplierCode" th:selected="${sort == 'supplierCode'}">Supplier Code</option>
+                                <option value="currentBalance" th:selected="${sort == 'currentBalance'}">Balance</option>
+                                <option value="updatedAt" th:selected="${sort == 'updatedAt'}">Updated Date</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2 d-grid">
+                            <button class="btn btn-primary" type="submit"><i class="fas fa-search me-2"></i>Search</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-truck me-2"></i>All Suppliers</h5>
+                    <span class="badge bg-primary" th:text="${supplierPage.totalElements + ' records'}">0 records</span>
+                </div>
+                <div class="card-body p-0">
+                    <div th:if="${suppliers.empty}" class="text-center py-5">
+                        <i class="fas fa-box-open fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">No suppliers found.</p>
+                        <a th:href="@{/it-technician/suppliers/add}" class="btn btn-primary">Add First Supplier</a>
+                    </div>
+                    <div th:unless="${suppliers.empty}" class="table-responsive">
+                        <table class="table table-hover mb-0 align-middle">
+                            <thead class="table-dark">
+                            <tr>
+                                <th>Supplier Code</th>
+                                <th>Business Name</th>
+                                <th>Contact Person</th>
+                                <th>Phone</th>
+                                <th>Email</th>
+                                <th>Payment Terms</th>
+                                <th>Current Balance</th>
+                                <th>Status</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="supplier : ${suppliers}">
+                                <td><span class="badge bg-info" th:text="${supplier.supplierCode != null ? supplier.supplierCode : supplier.supplierId}">SUP-0001</span></td>
+                                <td><strong th:text="${supplier.businessName != null ? supplier.businessName : supplier.supplierName}">Business</strong></td>
+                                <td th:text="${supplier.contactPerson != null ? supplier.contactPerson : '-'}">Contact</td>
+                                <td th:text="${supplier.phoneNumber != null ? supplier.phoneNumber : supplier.phone}">Phone</td>
+                                <td th:text="${supplier.email}">email@example.com</td>
+                                <td th:text="${supplier.paymentTerms != null ? supplier.paymentTerms : '-'}">Terms</td>
+                                <td th:text="${'LKR ' + #numbers.formatDecimal(supplier.currentBalance != null ? supplier.currentBalance : 0, 1, 2)}">0.00</td>
+                                <td>
+                                    <span th:with="displayStatus=${supplier.status != null ? supplier.status.name() : (supplier.active ? 'ACTIVE' : 'INACTIVE')}"
+                                          class="badge"
+                                          th:classappend="${displayStatus == 'ACTIVE' ? ' bg-success' : (displayStatus == 'BLOCKED' ? ' bg-danger' : ' bg-secondary')}"
+                                          th:text="${displayStatus}">ACTIVE</span>
+                                </td>
+                                <td class="text-end">
+                                    <a th:href="@{/it-technician/suppliers/details/{id}(id=${supplier.id})}" class="btn btn-sm btn-outline-info"><i class="fas fa-eye"></i></a>
+                                    <a th:href="@{/it-technician/suppliers/edit/{id}(id=${supplier.id})}" class="btn btn-sm btn-outline-primary"><i class="fas fa-edit"></i></a>
+                                    <form th:action="@{/it-technician/suppliers/status/{id}(id=${supplier.id})}" method="post" class="d-inline">
+                                        <input type="hidden" name="status" th:value="${supplier.status == T(com.example.webfootware.entity.SupplierStatus).ACTIVE ? 'INACTIVE' : 'ACTIVE'}">
+                                        <button type="submit" class="btn btn-sm btn-outline-warning" th:title="${supplier.status == T(com.example.webfootware.entity.SupplierStatus).ACTIVE ? 'Deactivate' : 'Activate'}"><i class="fas fa-power-off"></i></button>
+                                    </form>
+                                    <form th:action="@{/it-technician/suppliers/status/{id}(id=${supplier.id})}" method="post" class="d-inline">
+                                        <input type="hidden" name="status" value="BLOCKED">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Block"><i class="fas fa-ban"></i></button>
+                                    </form>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" th:data-id="${supplier.id}" onclick="confirmDelete(this.dataset.id)"><i class="fas fa-trash"></i></button>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card-footer" th:if="${supplierPage.totalPages > 1}">
+                    <nav>
+                        <ul class="pagination justify-content-center mb-0">
+                            <li class="page-item" th:classappend="${supplierPage.first} ? 'disabled'">
+                                <a class="page-link" th:href="@{/it-technician/suppliers(page=${currentPage - 1},search=${search},status=${status},sort=${sort},direction=${direction})}">Previous</a>
+                            </li>
+                            <li class="page-item" th:each="pageNumber : ${#numbers.sequence(0, supplierPage.totalPages - 1)}" th:classappend="${pageNumber == currentPage} ? 'active'">
+                                <a class="page-link" th:href="@{/it-technician/suppliers(page=${pageNumber},search=${search},status=${status},sort=${sort},direction=${direction})}" th:text="${pageNumber + 1}">1</a>
+                            </li>
+                            <li class="page-item" th:classappend="${supplierPage.last} ? 'disabled'">
+                                <a class="page-link" th:href="@{/it-technician/suppliers(page=${currentPage + 1},search=${search},status=${status},sort=${sort},direction=${direction})}">Next</a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<form id="deleteForm" method="post"></form>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    function confirmDelete(id) {
+        if (confirm('Delete this supplier? Linked purchase records will be protected by the system.')) {
+            const form = document.getElementById('deleteForm');
+            form.action = '/it-technician/suppliers/delete/' + id;
+            form.submit();
+        }
+    }
+</script>
+<script th:src="@{/js/premium-ui.js}"></script>
+</body>
+</html>

@@ -50,6 +50,7 @@
             font-weight: 500;
         }
     </style>
+    <link rel="stylesheet" th:href="@{/css/premium-ui.css}">
 </head>
 <body>
     <div class="container-fluid">
@@ -144,11 +145,14 @@
                                     <div class="row">
                                         <!-- Supplier Name -->
                                         <div class="col-md-6 mb-3">
-                                            <label for="supplierName" class="form-label">Supplier Name *</label>
-                                            <input type="text" class="form-control" id="supplierName" th:field="*{supplierName}" required>
+                                            <label for="supplierCode" class="form-label">Supplier Code</label>
+                                            <input type="text" class="form-control" id="supplierCode" th:field="*{supplierCode}" readonly>
                                         </div>
-                                        
-                                        <!-- Contact Person -->
+                                        <div class="col-md-6 mb-3">
+                                            <label for="businessName" class="form-label">Business Name *</label>
+                                            <input type="text" class="form-control" id="businessName" th:field="*{businessName}" required>
+                                        </div>
+
                                         <div class="col-md-6 mb-3">
                                             <label for="contactPerson" class="form-label">Contact Person</label>
                                             <input type="text" class="form-control" id="contactPerson" th:field="*{contactPerson}">
@@ -162,8 +166,13 @@
                                         
                                         <!-- Phone -->
                                         <div class="col-md-6 mb-3">
-                                            <label for="phone" class="form-label">Phone Number *</label>
-                                            <input type="tel" class="form-control" id="phone" th:field="*{phone}" required>
+                                            <label for="phoneNumber" class="form-label">Phone Number *</label>
+                                            <input type="tel" class="form-control" id="phoneNumber" th:field="*{phoneNumber}" required>
+                                        </div>
+
+                                        <div class="col-md-6 mb-3">
+                                            <label for="secondaryPhoneNumber" class="form-label">Secondary Phone Number</label>
+                                            <input type="tel" class="form-control" id="secondaryPhoneNumber" th:field="*{secondaryPhoneNumber}">
                                         </div>
                                         
                                         <!-- Address -->
@@ -195,16 +204,50 @@
                                             <label for="country" class="form-label">Country</label>
                                             <input type="text" class="form-control" id="country" th:field="*{country}">
                                         </div>
+
+                                        <div class="col-md-6 mb-3">
+                                            <label for="businessRegistrationNumber" class="form-label">Business Registration Number</label>
+                                            <input type="text" class="form-control" id="businessRegistrationNumber" th:field="*{businessRegistrationNumber}">
+                                        </div>
+
+                                        <div class="col-md-6 mb-3">
+                                            <label for="currentBalance" class="form-label">Current Balance</label>
+                                            <input type="number" class="form-control" id="currentBalance" th:field="*{currentBalance}" min="0" step="0.01">
+                                        </div>
+
+                                        <div class="col-12 mb-3">
+                                            <label for="paymentTerms" class="form-label">Payment Terms</label>
+                                            <textarea class="form-control" id="paymentTerms" th:field="*{paymentTerms}" rows="2"></textarea>
+                                        </div>
+
+                                        <div class="col-md-6 mb-3">
+                                            <label for="bankName" class="form-label">Bank Name</label>
+                                            <input type="text" class="form-control" id="bankName" th:field="*{bankName}">
+                                        </div>
+
+                                        <div class="col-md-6 mb-3">
+                                            <label for="bankAccountNumber" class="form-label">Bank Account Number</label>
+                                            <input type="text" class="form-control" id="bankAccountNumber" th:field="*{bankAccountNumber}">
+                                        </div>
+
+                                        <div class="col-12 mb-3">
+                                            <label for="bankDetails" class="form-label">Bank Details</label>
+                                            <textarea class="form-control" id="bankDetails" th:field="*{bankDetails}" rows="2"></textarea>
+                                        </div>
+
+                                        <div class="col-12 mb-3">
+                                            <label for="productsSupplied" class="form-label">Products Supplied</label>
+                                            <textarea class="form-control" id="productsSupplied" th:field="*{productsSupplied}" rows="2"></textarea>
+                                        </div>
                                         
                                         <!-- Active Status -->
                                         <div class="col-md-6 mb-3">
-                                            <label class="form-label">Status</label>
-                                            <div class="form-check">
-                                                <input class="form-check-input" type="checkbox" id="active" th:field="*{active}">
-                                                <label class="form-check-label" for="active">
-                                                    Active Supplier
-                                                </label>
-                                            </div>
+                                            <label for="status" class="form-label">Status</label>
+                                            <select class="form-control" id="status" th:field="*{status}">
+                                                <option value="ACTIVE">Active</option>
+                                                <option value="INACTIVE">Inactive</option>
+                                                <option value="BLOCKED">Blocked</option>
+                                            </select>
                                         </div>
                                         
                                         <!-- Notes -->
@@ -282,7 +325,7 @@
 
         // Form validation
         document.querySelector('form').addEventListener('submit', function(e) {
-            const requiredFields = ['supplierName', 'email', 'phone'];
+            const requiredFields = ['businessName', 'email', 'phoneNumber'];
             let isValid = true;
             
             requiredFields.forEach(fieldId => {
@@ -299,8 +342,15 @@
                 e.preventDefault();
                 alert('Please fill in all required fields.');
             }
+            const balance = document.getElementById('currentBalance');
+            if (balance && Number(balance.value || 0) < 0) {
+                e.preventDefault();
+                balance.classList.add('is-invalid');
+                alert('Current balance cannot be negative.');
+            }
         });
     </script>
+    <script th:src="@{/js/premium-ui.js}"></script>
 </body>
 </html>
 

@@ -58,6 +58,7 @@
             opacity: 0.7;
         }
     </style>
+    <link rel="stylesheet" th:href="@{/css/premium-ui.css}">
 </head>
 <body>
     <div class="container-fluid">
@@ -183,17 +184,16 @@
                             <i class="fas fa-truck me-2"></i>
                             All Suppliers
                         </h5>
-                        <div class="btn-group">
-                            <button class="btn btn-outline-success btn-sm" onclick="filterSuppliers('active')">
-                                <i class="fas fa-check-circle me-1"></i>Active
-                            </button>
-                            <button class="btn btn-outline-danger btn-sm" onclick="filterSuppliers('inactive')">
-                                <i class="fas fa-times-circle me-1"></i>Inactive
-                            </button>
-                            <button class="btn btn-outline-primary btn-sm" onclick="filterSuppliers('all')">
-                                <i class="fas fa-list me-1"></i>All
-                            </button>
-                        </div>
+                        <form th:action="@{/shop-manager/suppliers}" method="get" class="d-flex flex-wrap gap-2">
+                            <input class="form-control form-control-sm" style="min-width: 220px" name="search" th:value="${search}" placeholder="Search supplier, contact, phone...">
+                            <select class="form-select form-select-sm" name="status" style="max-width: 150px">
+                                <option value="">All</option>
+                                <option value="ACTIVE" th:selected="${status != null and status.name() == 'ACTIVE'}">Active</option>
+                                <option value="INACTIVE" th:selected="${status != null and status.name() == 'INACTIVE'}">Inactive</option>
+                                <option value="BLOCKED" th:selected="${status != null and status.name() == 'BLOCKED'}">Blocked</option>
+                            </select>
+                            <button class="btn btn-primary btn-sm" type="submit"><i class="fas fa-search me-1"></i>Search</button>
+                        </form>
                     </div>
                     <div class="card-body">
                         <div th:if="${suppliers.empty}" class="text-center py-5">
@@ -210,11 +210,11 @@
                                     <div class="card supplier-card" th:class="${supplier.active} ? 'supplier-card' : 'supplier-card inactive'">
                                         <div class="card-body">
                                             <div class="d-flex justify-content-between align-items-start mb-2">
-                                                <h6 class="card-title mb-0" th:text="${supplier.supplierName}"></h6>
-                                                <span class="badge" th:class="${supplier.active} ? 'bg-success' : 'bg-secondary'" 
-                                                      th:text="${supplier.active} ? 'Active' : 'Inactive'"></span>
+                                                <h6 class="card-title mb-0" th:text="${supplier.businessName != null ? supplier.businessName : supplier.supplierName}"></h6>
+                                                <span class="badge" th:class="${supplier.status.name() == 'ACTIVE' ? 'bg-success' : (supplier.status.name() == 'BLOCKED' ? 'bg-danger' : 'bg-secondary')}" 
+                                                      th:text="${supplier.status}"></span>
                                             </div>
-                                            <p class="card-text text-muted small mb-2" th:text="${supplier.supplierId}"></p>
+                                            <p class="card-text text-muted small mb-2" th:text="${supplier.supplierCode != null ? supplier.supplierCode : supplier.supplierId}"></p>
                                             
                                             <div class="mb-3">
                                                 <div class="d-flex align-items-center mb-1">
@@ -223,7 +223,7 @@
                                                 </div>
                                                 <div class="d-flex align-items-center mb-1">
                                                     <i class="fas fa-phone me-2 text-muted"></i>
-                                                    <small th:text="${supplier.phone}"></small>
+                                                    <small th:text="${supplier.phoneNumber != null ? supplier.phoneNumber : supplier.phone}"></small>
                                                 </div>
                                                 <div class="d-flex align-items-center mb-1">
                                                     <i class="fas fa-envelope me-2 text-muted"></i>
@@ -233,6 +233,14 @@
                                                     <i class="fas fa-map-marker-alt me-2 text-muted"></i>
                                                     <small th:text="${supplier.city} + ', ' + ${supplier.state}"></small>
                                                 </div>
+                                                <div class="d-flex align-items-center mt-1">
+                                                    <i class="fas fa-file-contract me-2 text-muted"></i>
+                                                    <small th:text="${supplier.businessRegistrationNumber != null ? supplier.businessRegistrationNumber : 'No registration number'}"></small>
+                                                </div>
+                                                <div class="d-flex align-items-center mt-1">
+                                                    <i class="fas fa-wallet me-2 text-muted"></i>
+                                                    <small th:text="${'Balance: LKR ' + #numbers.formatDecimal(supplier.currentBalance != null ? supplier.currentBalance : 0, 1, 2)}"></small>
+                                                </div>
                                             </div>
 
                                             <div class="d-flex justify-content-between align-items-center">
@@ -241,9 +249,24 @@
                                                     <span th:text="${#temporals.format(supplier.createdAt, 'MMM dd, yyyy')}"></span>
                                                 </small>
                                                 <div class="btn-group btn-group-sm">
+                                                    <a th:href="@{/shop-manager/suppliers/details/{id}(id=${supplier.id})}" class="btn btn-outline-info">
+                                                        <i class="fas fa-eye"></i>
+                                                    </a>
                                                     <a th:href="@{/shop-manager/suppliers/edit/{id}(id=${supplier.id})}" class="btn btn-outline-primary">
                                                         <i class="fas fa-edit"></i>
                                                     </a>
+                                                    <form th:action="@{/shop-manager/suppliers/status/{id}(id=${supplier.id})}" method="post" class="d-inline">
+                                                        <input type="hidden" name="status" th:value="${supplier.status.name() == 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'}">
+                                                        <button type="submit" class="btn btn-outline-warning" th:title="${supplier.status.name() == 'ACTIVE' ? 'Deactivate' : 'Activate'}">
+                                                            <i class="fas fa-power-off"></i>
+                                                        </button>
+                                                    </form>
+                                                    <form th:action="@{/shop-manager/suppliers/status/{id}(id=${supplier.id})}" method="post" class="d-inline">
+                                                        <input type="hidden" name="status" value="BLOCKED">
+                                                        <button type="submit" class="btn btn-outline-danger" title="Block">
+                                                            <i class="fas fa-ban"></i>
+                                                        </button>
+                                                    </form>
                                                     <button class="btn btn-outline-danger delete-btn" 
                                                             th:data-supplier-id="${supplier.id}" 
                                                             th:data-supplier-name="${supplier.supplierName}">
@@ -272,7 +295,7 @@
                 </div>
                 <div class="modal-body">
                     <p>Are you sure you want to delete supplier <strong id="supplierName"></strong>?</p>
-                    <p class="text-muted">This action cannot be undone.</p>
+                    <p class="text-muted">Suppliers with linked purchase records will be soft deleted/deactivated instead of permanently removed.</p>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
@@ -337,5 +360,6 @@
             });
         }, 5000);
     </script>
+    <script th:src="@{/js/premium-ui.js}"></script>
 </body>
 </html>

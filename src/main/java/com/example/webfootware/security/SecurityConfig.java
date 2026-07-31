@@ -7,6 +7,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.http.HttpMethod;
 
 @Configuration
 @EnableWebSecurity
@@ -21,7 +22,17 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
             .authorizeHttpRequests(authz -> authz
-                .requestMatchers("/", "/footware", "/login", "/feedback", "/css/**", "/js/**", "/images/**", "/static/**", "/test-observers").permitAll()
+                .requestMatchers("/", "/footware", "/login", "/feedback", "/css/**", "/js/**", "/images/**", "/static/**", "/uploads/**", "/test-observers").permitAll()
+                .requestMatchers(HttpMethod.POST, "/management/products/*/status", "/management/products/*/delete")
+                    .hasRole("IT_TECHNICIAN")
+                .requestMatchers(HttpMethod.POST, "/management/products/add", "/management/products/*/edit")
+                    .hasAnyRole("IT_TECHNICIAN", "WAREHOUSE_SUPERVISOR")
+                .requestMatchers(HttpMethod.GET, "/management/products/add", "/management/products/*/edit")
+                    .hasAnyRole("IT_TECHNICIAN", "WAREHOUSE_SUPERVISOR")
+                .requestMatchers(HttpMethod.GET, "/management/products/**")
+                    .hasAnyRole("IT_TECHNICIAN", "WAREHOUSE_SUPERVISOR", "SHOP_MANAGER", "SALES_ASSISTANT", "ACCOUNTANT")
+                .requestMatchers("/management/categories/**", "/management/brands/**")
+                    .hasAnyRole("IT_TECHNICIAN", "WAREHOUSE_SUPERVISOR", "SHOP_MANAGER")
                 .requestMatchers("/it-technician/**").hasRole("IT_TECHNICIAN")
                 .requestMatchers("/warehouse-supervisor/**").hasRole("WAREHOUSE_SUPERVISOR")
                 .requestMatchers("/sales-assistant/**").hasRole("SALES_ASSISTANT")

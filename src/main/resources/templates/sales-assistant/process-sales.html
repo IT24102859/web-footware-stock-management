@@ -409,6 +409,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" th:href="@{/css/premium-ui.css}">
 </head>
 <body>
     <div class="container-fluid">
@@ -432,7 +433,19 @@
                         <li class="nav-item">
                             <a class="nav-link active" th:href="@{/sales-assistant/sales/process}">
                                 <i class="fas fa-shopping-cart me-2"></i>
-                                Process Sales
+                                New Sale
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/sales-assistant/sales/history}">
+                                <i class="fas fa-clock-rotate-left me-2"></i>
+                                Sales History
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/sales-assistant/sales/returns}">
+                                <i class="fas fa-rotate-left me-2"></i>
+                                Return Sales
                             </a>
                         </li>
                         <li class="nav-item">
@@ -1087,5 +1100,6 @@
             });
         }, 5000);
     </script>
+    <script th:src="@{/js/premium-ui.js}"></script>
 </body>
 </html>

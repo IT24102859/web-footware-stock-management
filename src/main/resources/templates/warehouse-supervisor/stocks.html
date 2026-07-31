@@ -82,6 +82,7 @@
             object-fit: contain;
         }
     </style>
+    <link rel="stylesheet" th:href="@{/css/premium-ui.css}">
 </head>
 <body>
     <div class="container-fluid">
@@ -148,34 +149,87 @@
 
                 <div class="row">
                     <div class="col-12">
-                        <div class="card">
+                        <div class="card inventory-dashboard-card">
                             <div class="card-header d-flex justify-content-between align-items-center">
                                 <h5 class="mb-0">
                                     <i class="fas fa-boxes me-2"></i>
-                                    Stock Items
+                                    Inventory Dashboard
                                 </h5>
                                 <a th:href="@{/warehouse-supervisor/stocks/add}" class="btn btn-primary">
                                     <i class="fas fa-plus me-2"></i>Add Stock Item
                                 </a>
                             </div>
                             <div class="card-body">
+                                <div class="inventory-toolbar" data-inventory-toolbar>
+                                    <div class="inventory-search">
+                                        <i class="fas fa-search"></i>
+                                        <input type="search" class="form-control" data-inventory-search placeholder="Search product name, Product ID, barcode...">
+                                    </div>
+                                    <select class="form-select" data-inventory-filter="category"><option value="">All categories</option></select>
+                                    <select class="form-select" data-inventory-filter="brand"><option value="">All brands</option></select>
+                                    <select class="form-select" data-inventory-filter="supplier"><option value="">All suppliers</option></select>
+                                    <select class="form-select" data-inventory-filter="status">
+                                        <option value="">All status</option>
+                                        <option value="In Stock">In Stock</option>
+                                        <option value="Low Stock">Low Stock</option>
+                                        <option value="Out of Stock">Out of Stock</option>
+                                    </select>
+                                    <select class="form-select" data-inventory-filter="size"><option value="">All sizes</option></select>
+                                    <input type="number" class="form-control" data-price-min placeholder="Min price">
+                                    <input type="number" class="form-control" data-price-max placeholder="Max price">
+                                    <select class="form-select" data-inventory-sort>
+                                        <option value="">Sort by</option>
+                                        <option value="quantity-asc">Quantity low to high</option>
+                                        <option value="quantity-desc">Quantity high to low</option>
+                                        <option value="price-asc">Price low to high</option>
+                                        <option value="price-desc">Price high to low</option>
+                                    </select>
+                                    <div class="btn-group inventory-export-actions">
+                                        <button type="button" class="btn btn-outline-success btn-sm" data-export-excel><i class="fas fa-file-excel me-1"></i>Excel</button>
+                                        <button type="button" class="btn btn-outline-danger btn-sm" data-export-pdf><i class="fas fa-file-pdf me-1"></i>PDF</button>
+                                    </div>
+                                </div>
+                                <div class="inventory-skeleton" aria-hidden="true"><span></span><span></span><span></span></div>
                                 <div class="table-responsive">
-                                    <table class="table table-hover">
+                                    <table class="table table-hover" id="stockTable">
                                         <thead class="table-dark">
                                             <tr>
                                                 <th>Image</th>
-                                                <th>Item ID</th>
-                                                <th>Name</th>
-                                                <th>Type</th>
-                                                <th>Gender</th>
-                                                <th>Quantity</th>
-                                                <th>Price</th>
+                                                <th>Product Name</th>
+                                                <th>Product ID</th>
+                                                <th>Barcode</th>
+                                                <th>Category</th>
+                                                <th>Brand</th>
+                                                <th>Size</th>
+                                                <th>Colour</th>
+                                                <th>Supplier</th>
+                                                <th>Purchase Price</th>
+                                                <th>Selling Price</th>
+                                                <th>Available Qty</th>
+                                                <th>Reserved Qty</th>
+                                                <th>Minimum Stock Level</th>
+                                                <th>Reorder Level</th>
                                                 <th>Status</th>
+                                                <th>Last Updated</th>
                                                 <th>Actions</th>
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            <tr th:each="stock : ${stocks}">
+                                            <tr th:each="stock : ${stocks}"
+                                                th:data-product="${stock.itemName}"
+                                                th:data-sku="${stock.itemId}"
+                                                th:data-barcode="${stock.itemId}"
+                                                th:data-category="${stock.type}"
+                                                data-brand="Unassigned"
+                                                data-size="Standard"
+                                                data-color="N/A"
+                                                data-supplier="Unassigned"
+                                                th:data-price="${stock.price}"
+                                                th:data-quantity="${stock.quantity}"
+                                                data-reserved="0"
+                                                th:data-min="${stock.lowStockThreshold}"
+                                                th:data-reorder="${stock.lowStockThreshold}"
+                                                th:data-status="${stock.quantity == 0 ? 'Out of Stock' : stock.isLowStock() ? 'Low Stock' : 'In Stock'}">
                                                 <td>
                                                     <div th:if="${stock.imagePath != null and !stock.imagePath.isEmpty()}">
                                                         <img th:src="${stock.imagePath}" 
@@ -192,19 +246,46 @@
                                                         <i class="fas fa-image fa-lg"></i>
                                                     </div>
                                                 </td>
+                                                <td>
+                                                    <div class="inventory-product-name">
+                                                        <strong th:text="${stock.itemName}"></strong>
+                                                        <small th:text="${stock.gender}"></small>
+                                                    </div>
+                                                </td>
                                                 <td th:text="${stock.itemId}"></td>
-                                                <td th:text="${stock.itemName}"></td>
+                                                <td><span class="barcode-chip" th:text="${stock.itemId}"></span></td>
                                                 <td>
                                                     <span class="badge bg-secondary" th:text="${stock.type}"></span>
                                                 </td>
-                                                <td>
-                                                    <span class="badge bg-info" th:text="${stock.gender}"></span>
-                                                </td>
-                                                <td th:text="${stock.quantity}"></td>
+                                                <td>Unassigned</td>
+                                                <td>Standard</td>
+                                                <td>N/A</td>
+                                                <td>Unassigned</td>
+                                                <td th:text="${'LKR ' + #numbers.formatDecimal(stock.price, 1, 2)}"></td>
                                                 <td th:text="${'LKR ' + #numbers.formatDecimal(stock.price, 1, 2)}"></td>
                                                 <td>
-                                                    <span class="badge" th:class="${stock.isLowStock()} ? 'bg-warning' : 'bg-success'"
-                                                          th:text="${stock.isLowStock()} ? 'Low Stock' : 'In Stock'"></span>
+                                                    <div class="stock-progress-wrap">
+                                                        <div class="stock-progress-meta">
+                                                            <strong th:text="${stock.quantity}"></strong>
+                                                            <span th:text="${'of ' + (stock.lowStockThreshold * 5)}"></span>
+                                                        </div>
+                                                        <div class="stock-progress">
+                                                            <span th:class="${stock.quantity == 0 ? 'danger' : stock.isLowStock() ? 'warning' : 'success'}"
+                                                                  th:style="${'--stock-width:' + (stock.quantity > (stock.lowStockThreshold * 5) ? 100 : (stock.quantity * 100 / (stock.lowStockThreshold * 5))) + '%'}"></span>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td>0</td>
+                                                <td th:text="${stock.lowStockThreshold}"></td>
+                                                <td th:text="${stock.lowStockThreshold}"></td>
+                                                <td>
+                                                    <span th:if="${stock.quantity == 0}" class="badge bg-danger">Out of Stock</span>
+                                                    <span th:elseif="${stock.isLowStock()}" class="badge bg-warning">Low Stock</span>
+                                                    <span th:else class="badge bg-success">In Stock</span>
+                                                </td>
+                                                <td>
+                                                    <span th:if="${stock.updatedAt != null}" th:text="${#temporals.format(stock.updatedAt, 'yyyy-MM-dd HH:mm')}"></span>
+                                                    <span th:unless="${stock.updatedAt != null}" th:text="${#temporals.format(stock.createdAt, 'yyyy-MM-dd HH:mm')}"></span>
                                                 </td>
                                                 <td>
                                                     <a th:href="@{'/warehouse-supervisor/stocks/edit/' + ${stock.id}}" 
@@ -283,5 +364,6 @@
             });
         }, 5000);
     </script>
+    <script th:src="@{/js/premium-ui.js}"></script>
 </body>
 </html>

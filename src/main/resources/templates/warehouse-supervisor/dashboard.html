@@ -82,6 +82,7 @@
             color: #6c757d;
         }
     </style>
+    <link rel="stylesheet" th:href="@{/css/premium-ui.css}">
 </head>
 <body>
     <div class="container-fluid">
@@ -96,6 +97,7 @@
                         </h4>
                     </div>
                     <ul class="nav flex-column">
+                        <li class="nav-item"><a class="nav-link" th:href="@{/management/products}"><i class="fas fa-shoe-prints me-2"></i>Product Management</a></li>
                         <li class="nav-item">
                             <a class="nav-link" th:href="@{/dashboard}">
                                 <i class="fas fa-tachometer-alt me-2"></i>
@@ -279,5 +281,6 @@
             });
         }, 5000);
     </script>
+    <script th:src="@{/js/premium-ui.js}"></script>
 </body>
 </html>
