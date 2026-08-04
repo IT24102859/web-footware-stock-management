@@ -55,7 +55,7 @@ public class ITTechnicianController {
         model.addAttribute("categoryCount", categoryRepository.count());
         model.addAttribute("brandCount", brandRepository.count());
         model.addAttribute("productCount", productRepository.countByDeletedFalse());
-        return "it-technician/dashboard";
+        return "dashboard";
     }
 
     @GetMapping("/users")

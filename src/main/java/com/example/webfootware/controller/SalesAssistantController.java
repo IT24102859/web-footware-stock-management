@@ -63,7 +63,7 @@ public class SalesAssistantController {
         model.addAttribute("monthlySalesCount", defaultLong(salesRepository.getTotalSalesCountByDateRange(salesService.startOfMonth(), endOfToday)));
         model.addAttribute("todayItemsSold", defaultLong(salesRepository.getTotalItemsSoldByDateRange(salesService.startOfToday(), endOfToday)));
         model.addAttribute("recentSales", salesRepository.findAllWithDetailsOrderBySaleDateDesc().stream().limit(8).toList());
-        return "sales-assistant/dashboard";
+        return "dashboard";
     }
 
     @GetMapping("/stocks")
@@ -103,17 +103,10 @@ public class SalesAssistantController {
         try {
             User salesAssistant = (User) authentication.getPrincipal();
 
-            if (promotionId != null) {
-                Promotion promotion = promotionRepository.findById(promotionId).orElse(null);
-                if (promotion != null && promotion.isCurrentlyActive()) {
-                    BigDecimal subtotal = calculateSubtotal(stockIds, quantities);
-                    discountAmount = subtotal.multiply(promotion.getDiscountPercentage()).divide(BigDecimal.valueOf(100));
-                }
-            }
-
             Sales sales = salesService.createSale(
                     stockIds,
                     quantities,
+                    promotionId,
                     discountAmount,
                     taxAmount,
                     paymentMethod,
@@ -122,11 +115,6 @@ public class SalesAssistantController {
                     customerEmail,
                     salesAssistant
             );
-
-            if (promotionId != null) {
-                promotionRepository.findById(promotionId).ifPresent(sales::setPromotion);
-                salesRepository.save(sales);
-            }
 
             redirectAttributes.addFlashAttribute("success", "Sales processed successfully. Invoice ID: " + sales.getInvoiceId());
             return "redirect:/sales-assistant/sales/invoice/" + sales.getInvoiceId();

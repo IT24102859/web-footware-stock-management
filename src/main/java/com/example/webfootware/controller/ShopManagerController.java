@@ -56,7 +56,7 @@ public class ShopManagerController {
         model.addAttribute("supplierCount", suppliers.size());
         model.addAttribute("totalStockValue", totalStockValue);
         
-        return "shop-manager/dashboard";
+        return "dashboard";
     }
 
     @GetMapping("/stocks")

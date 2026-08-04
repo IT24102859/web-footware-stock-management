@@ -74,7 +74,7 @@ public class MarketingExecutiveController {
             model.addAttribute("unreadFeedback", unreadFeedback);
             model.addAttribute("unreadCount", unreadFeedback.size());
             
-            return "marketing-executive/dashboard";
+            return "dashboard";
         } catch (Exception e) {
             System.out.println("Marketing Dashboard - Error loading dashboard: " + e.getMessage());
             e.printStackTrace();
@@ -82,7 +82,7 @@ public class MarketingExecutiveController {
             model.addAttribute("recentFeedback", new java.util.ArrayList<>());
             model.addAttribute("unreadFeedback", new java.util.ArrayList<>());
             model.addAttribute("unreadCount", 0);
-            return "marketing-executive/dashboard";
+            return "dashboard";
         }
     }
 

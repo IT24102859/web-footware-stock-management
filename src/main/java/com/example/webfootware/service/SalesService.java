@@ -30,10 +30,13 @@ public class SalesService {
 
     @Autowired
     private StockManager stockManager;
+    @Autowired
+    private PromotionService promotionService;
 
     @Transactional
     public Sales createSale(String stockIds,
                             String quantities,
+                            Long promotionId,
                             BigDecimal discountAmount,
                             BigDecimal taxAmount,
                             Sales.PaymentMethod paymentMethod,
@@ -81,11 +84,15 @@ public class SalesService {
             item.setQuantity(quantity);
             item.setUnitPrice(stock.getPrice());
             item.setTotalPrice(stock.getPrice().multiply(BigDecimal.valueOf(quantity)));
+            item.setCostPriceSnapshot(stock.getProduct() != null ? stock.getProduct().getCostPrice() : stock.getCostPrice());
             items.add(item);
             subtotal = subtotal.add(item.getTotalPrice());
 
             Stock oldStock = copyStock(stock);
             stock.setQuantity(stock.getQuantity() - quantity);
+            if (stock.getProduct() != null) {
+                stock.setAvailableQuantity(stock.getQuantity());
+            }
             stock.setUpdatedAt(LocalDateTime.now());
             Stock updatedStock = stockRepository.save(stock);
             stockManager.notifyStockUpdated(oldStock, updatedStock);
@@ -98,19 +105,25 @@ public class SalesService {
             throw new IllegalArgumentException("Please add at least one product to the sale");
         }
 
-        BigDecimal safeDiscount = discountAmount == null ? BigDecimal.ZERO : discountAmount.max(BigDecimal.ZERO);
+        Promotion appliedPromotion = promotionId == null ? promotionService.bestPromotion(items, subtotal)
+                : promotionService.lockValid(promotionId);
+        BigDecimal safeDiscount = appliedPromotion == null ? BigDecimal.ZERO
+                : promotionService.discount(appliedPromotion, items, subtotal);
         BigDecimal safeTax = taxAmount == null ? BigDecimal.ZERO : taxAmount.max(BigDecimal.ZERO);
         if (safeDiscount.compareTo(subtotal) > 0) {
             throw new IllegalArgumentException("Discount cannot be greater than subtotal");
         }
 
         sales.setSalesItems(items);
+        sales.setPromotion(appliedPromotion);
         sales.setTotalAmount(subtotal);
         sales.setDiscountAmount(safeDiscount.setScale(2, RoundingMode.HALF_UP));
         sales.setTaxAmount(safeTax.setScale(2, RoundingMode.HALF_UP));
         sales.setFinalAmount(subtotal.subtract(safeDiscount).add(safeTax).setScale(2, RoundingMode.HALF_UP));
 
-        return salesRepository.save(sales);
+        Sales saved = salesRepository.save(sales);
+        if (appliedPromotion != null) promotionService.increment(appliedPromotion);
+        return saved;
     }
 
     @Transactional
@@ -130,6 +143,9 @@ public class SalesService {
         Stock stock = item.getStock();
         Stock oldStock = copyStock(stock);
         stock.setQuantity(stock.getQuantity() + quantity);
+        if (stock.getProduct() != null) {
+            stock.setAvailableQuantity(stock.getQuantity());
+        }
         stock.setUpdatedAt(LocalDateTime.now());
         Stock updatedStock = stockRepository.save(stock);
         stockManager.notifyStockUpdated(oldStock, updatedStock);

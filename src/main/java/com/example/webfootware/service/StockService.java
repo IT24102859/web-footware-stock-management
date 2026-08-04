@@ -2,6 +2,11 @@ package com.example.webfootware.service;
 
 import com.example.webfootware.entity.Stock;
 import com.example.webfootware.repository.StockRepository;
+import com.example.webfootware.repository.ProductRepository;
+import com.example.webfootware.dto.*;
+import com.example.webfootware.entity.*;
+import org.springframework.data.domain.*;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -15,6 +20,170 @@ import java.util.UUID;
 public class StockService {
     @Autowired
     private StockRepository stockRepository;
+    @Autowired
+    private ProductRepository productRepository;
+
+    @Transactional(readOnly = true)
+    public Page<Stock> searchInventory(String search, Long categoryId, Long brandId, Long supplierId,
+                                       StockStatus status, Pageable pageable) {
+        return stockRepository.searchInventory(search, categoryId, brandId, supplierId, status, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Stock getInventory(Long id) {
+        return stockRepository.findInventoryById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Stock record not found"));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Product> productsWithoutStock() {
+        return productRepository.findAll(Sort.by("productName")).stream()
+                .filter(p -> !p.isDeleted() && p.getStatus() == ProductStatus.ACTIVE)
+                .filter(p -> !stockRepository.existsByProductId(p.getId())).toList();
+    }
+
+    @Transactional
+    public Stock createInitial(InitialStockForm form, User user) {
+        Product product = eligibleProduct(form.getProductId());
+        if (stockRepository.existsByProductId(product.getId())) {
+            throw new IllegalArgumentException("This product already has a stock record");
+        }
+        Stock stock = new Stock();
+        stock.setProduct(product);
+        mirrorProduct(stock, product);
+        stock.setAvailableQuantity(form.getAvailableQuantity());
+        stock.setReservedQuantity(form.getReservedQuantity());
+        stock.setDamagedQuantity(form.getDamagedQuantity());
+        stock.setMinimumStockLevel(product.getMinimumStockLevel());
+        stock.setReorderLevel(product.getReorderLevel());
+        stock.setStorageLocation(product.getStorageLocation());
+        stock.setCreatedAt(LocalDateTime.now());
+        return saveMovement(stock, StockMovementType.INITIAL, form.getReason(), user);
+    }
+
+    @Transactional
+    public Stock add(Long id, StockMovementForm form, User user) {
+        Stock stock = mutableStock(id);
+        stock.setAvailableQuantity(stock.getAvailableQuantity() + form.getQuantity());
+        return saveMovement(stock, StockMovementType.ADD, form.getReason(), user);
+    }
+
+    @Transactional
+    public Stock reduce(Long id, StockMovementForm form, User user) {
+        Stock stock = mutableStock(id);
+        if (form.getQuantity() > stock.getAvailableQuantity()) {
+            throw new IllegalArgumentException("Cannot reduce more than the available quantity");
+        }
+        stock.setAvailableQuantity(stock.getAvailableQuantity() - form.getQuantity());
+        return saveMovement(stock, StockMovementType.REDUCE, form.getReason(), user);
+    }
+
+    @Transactional
+    public Stock correct(Long id, StockAdjustmentForm form, User user) {
+        Stock stock = mutableStock(id);
+        stock.setAvailableQuantity(form.getQuantity());
+        return saveMovement(stock, StockMovementType.CORRECT, form.getReason(), user);
+    }
+
+    @Transactional
+    public Stock damage(Long id, StockMovementForm form, User user) {
+        Stock stock = mutableStock(id);
+        if (form.getQuantity() > stock.getAvailableQuantity()) {
+            throw new IllegalArgumentException("Damaged quantity cannot exceed available stock");
+        }
+        stock.setAvailableQuantity(stock.getAvailableQuantity() - form.getQuantity());
+        stock.setDamagedQuantity(stock.getDamagedQuantity() + form.getQuantity());
+        return saveMovement(stock, StockMovementType.DAMAGE, form.getReason(), user);
+    }
+
+    @Transactional
+    public Stock restoreDamage(Long id, StockMovementForm form, User user) {
+        Stock stock = mutableStock(id);
+        if (form.getQuantity() > stock.getDamagedQuantity()) {
+            throw new IllegalArgumentException("Restore quantity cannot exceed damaged stock");
+        }
+        stock.setDamagedQuantity(stock.getDamagedQuantity() - form.getQuantity());
+        stock.setAvailableQuantity(stock.getAvailableQuantity() + form.getQuantity());
+        return saveMovement(stock, StockMovementType.RESTORE_DAMAGE, form.getReason(), user);
+    }
+
+    @Transactional
+    public Stock updateSettings(Long id, StockSettingsForm form, User user) {
+        Stock stock = getInventory(id);
+        stock.setMinimumStockLevel(form.getMinimumStockLevel());
+        stock.setReorderLevel(form.getReorderLevel());
+        stock.setStorageLocation(form.getStorageLocation() == null ? null : form.getStorageLocation().trim());
+        return saveMovement(stock, StockMovementType.SETTINGS_UPDATE, "Stock settings updated", user);
+    }
+
+    private Stock mutableStock(Long id) {
+        Stock stock = getInventory(id);
+        eligibleProduct(stock.getProduct().getId());
+        if (stock.getAvailableQuantity() == null) stock.setAvailableQuantity(stock.getQuantity() == null ? 0 : stock.getQuantity());
+        if (stock.getDamagedQuantity() == null) stock.setDamagedQuantity(0);
+        return stock;
+    }
+
+    private Product eligibleProduct(Long id) {
+        Product product = productRepository.findVisibleById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Product not found"));
+        if (product.getStatus() != ProductStatus.ACTIVE) {
+            throw new IllegalArgumentException("Stock changes are allowed only for active products");
+        }
+        return product;
+    }
+
+    private Stock saveMovement(Stock stock, StockMovementType type, String reason, User user) {
+        if (reason == null || reason.isBlank()) throw new IllegalArgumentException("A reason is required");
+        if (stock.getAvailableQuantity() == null || stock.getAvailableQuantity() < 0
+                || stock.getReservedQuantity() == null || stock.getReservedQuantity() < 0
+                || stock.getDamagedQuantity() == null || stock.getDamagedQuantity() < 0) {
+            throw new IllegalArgumentException("Stock quantities cannot be negative");
+        }
+        if (stock.getMinimumStockLevel() == null || stock.getMinimumStockLevel() < 0
+                || stock.getReorderLevel() == null || stock.getReorderLevel() < 0) {
+            throw new IllegalArgumentException("Stock levels cannot be negative");
+        }
+        stock.setQuantity(stock.getAvailableQuantity());
+        stock.setLastMovementType(type.name());
+        stock.setLastAdjustmentReason(reason.trim());
+        stock.setUpdatedBy(user);
+        stock.setLastUpdatedAt(LocalDateTime.now());
+        stock.setUpdatedAt(stock.getLastUpdatedAt());
+        return stockRepository.save(stock);
+    }
+
+    private void mirrorProduct(Stock stock, Product product) {
+        stock.setItemId(product.getProductCode());
+        stock.setSku(product.getSku());
+        stock.setBarcode(product.getBarcode());
+        stock.setItemName(product.getProductName());
+        stock.setProductDescription(product.getDescription());
+        stock.setType(mapType(product.getFootwearType()));
+        stock.setGender(product.getGender() == com.example.webfootware.entity.Gender.WOMEN ? Stock.Gender.WOMEN : Stock.Gender.MEN);
+        stock.setQuantity(0);
+        stock.setPrice(product.getSellingPrice());
+        stock.setSellingPrice(product.getSellingPrice());
+        stock.setCostPrice(product.getCostPrice());
+        stock.setBrand(product.getBrand().getBrandName());
+        stock.setSize(product.getSize());
+        stock.setColour(product.getColour());
+        stock.setSupplier(product.getSupplier());
+        stock.setImagePath(product.getImagePath());
+        stock.setProductStatus(Stock.ProductStatus.ACTIVE);
+    }
+
+    private Stock.ItemType mapType(FootwearType type) {
+        if (type == FootwearType.SANDALS) return Stock.ItemType.SANDALS;
+        if (type == FootwearType.SLIPPERS) return Stock.ItemType.SLIPPERS;
+        return Stock.ItemType.SHOES;
+    }
+
+    public long totalProducts() { return stockRepository.countByProductIsNotNull(); }
+    public long totalAvailable() { return stockRepository.totalAvailableQuantity(); }
+    public long totalDamaged() { return stockRepository.totalDamagedQuantity(); }
+    public BigDecimal totalValue() { return stockRepository.totalInventoryValue(); }
+    public long count(StockStatus status) { return stockRepository.countByInventoryStatusAndProductIsNotNull(status); }
 
     public Stock prepareNewStock(Stock stock) {
         normalizeProductFields(stock);

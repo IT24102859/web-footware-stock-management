@@ -45,7 +45,7 @@ public class AccountantController {
         model.addAttribute("totalStockValue", totalStockValue);
         model.addAttribute("totalItems", allStocks.size());
         
-        return "accountant/dashboard";
+        return "dashboard";
     }
 
     @GetMapping("/reports/revenue")

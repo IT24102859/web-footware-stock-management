@@ -13,6 +13,8 @@ import java.util.Optional;
 
 @Repository
 public interface SalesRepository extends JpaRepository<Sales, Long> {
+    long countByPromotionId(Long promotionId);
+    List<Sales> findByPromotionIdOrderBySaleDateDesc(Long promotionId);
     Optional<Sales> findByInvoiceId(String invoiceId);
     
     @Query("SELECT s FROM Sales s LEFT JOIN FETCH s.salesItems si LEFT JOIN FETCH si.stock LEFT JOIN FETCH s.promotion LEFT JOIN FETCH s.salesAssistant WHERE s.invoiceId = :invoiceId")

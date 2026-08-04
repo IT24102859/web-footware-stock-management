@@ -33,5 +33,8 @@ public class SalesItem {
     
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal totalPrice;
+
+    @Column(name = "cost_price_snapshot", precision = 12, scale = 2)
+    private BigDecimal costPriceSnapshot;
 }
 

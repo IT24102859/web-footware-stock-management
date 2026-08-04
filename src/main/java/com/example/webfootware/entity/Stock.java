@@ -17,6 +17,42 @@ public class Stock {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "product_id", unique = true)
+    private Product product;
+
+    @Column(name = "available_quantity")
+    private Integer availableQuantity;
+
+    @Column(name = "reserved_quantity")
+    private Integer reservedQuantity = 0;
+
+    @Column(name = "damaged_quantity")
+    private Integer damagedQuantity = 0;
+
+    @Column(name = "minimum_stock_level")
+    private Integer minimumStockLevel;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "stock_status", length = 20)
+    private StockStatus inventoryStatus;
+
+    @Column(name = "inventory_value", precision = 16, scale = 2)
+    private BigDecimal inventoryValue = BigDecimal.ZERO;
+
+    @Column(name = "last_updated_at")
+    private LocalDateTime lastUpdatedAt;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "updated_by")
+    private User updatedBy;
+
+    @Column(name = "last_movement_type", length = 30)
+    private String lastMovementType;
+
+    @Column(name = "last_adjustment_reason", length = 500)
+    private String lastAdjustmentReason;
     
     @Column(unique = true, nullable = false)
     private String itemId;
@@ -109,6 +145,9 @@ public class Stock {
     }
 
     public String getStockStatus() {
+        if (inventoryStatus != null) {
+            return inventoryStatus.name().replace('_', ' ');
+        }
         if (isOutOfStock()) {
             return "Out of Stock";
         }
@@ -116,6 +155,23 @@ public class Stock {
             return "Low Stock";
         }
         return "In Stock";
+    }
+
+    @PrePersist
+    @PreUpdate
+    void calculateInventoryFields() {
+        if (availableQuantity == null) availableQuantity = quantity == null ? 0 : quantity;
+        quantity = availableQuantity;
+        if (reservedQuantity == null) reservedQuantity = 0;
+        if (damagedQuantity == null) damagedQuantity = 0;
+        if (minimumStockLevel == null) minimumStockLevel = lowStockThreshold == null ? 0 : lowStockThreshold;
+        lowStockThreshold = minimumStockLevel;
+        int threshold = reorderLevel == null ? 0 : reorderLevel;
+        inventoryStatus = availableQuantity == 0 ? StockStatus.OUT_OF_STOCK
+                : availableQuantity <= threshold ? StockStatus.LOW_STOCK : StockStatus.IN_STOCK;
+        BigDecimal unitCost = product != null && product.getCostPrice() != null ? product.getCostPrice() : costPrice;
+        inventoryValue = (unitCost == null ? BigDecimal.ZERO : unitCost)
+                .multiply(BigDecimal.valueOf(availableQuantity));
     }
 
     public Integer getEffectiveReorderLevel() {

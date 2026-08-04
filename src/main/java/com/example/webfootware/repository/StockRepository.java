@@ -8,6 +8,9 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import com.example.webfootware.entity.StockStatus;
 
 @Repository
 public interface StockRepository extends JpaRepository<Stock, Long> {
@@ -42,5 +45,29 @@ public interface StockRepository extends JpaRepository<Stock, Long> {
     boolean existsByItemId(String itemId);
     boolean existsBySku(String sku);
     boolean existsByBarcode(String barcode);
+    boolean existsByProductId(Long productId);
+    Optional<Stock> findByProductId(Long productId);
+
+    @Query("select s from Stock s join fetch s.product p join fetch p.category join fetch p.brand join fetch p.supplier where s.id = :id")
+    Optional<Stock> findInventoryById(@Param("id") Long id);
+
+    @Query("select s from Stock s join s.product p where " +
+            "(:search is null or :search = '' or lower(p.productName) like lower(concat('%',:search,'%')) " +
+            "or lower(p.productCode) like lower(concat('%',:search,'%')) or lower(p.sku) like lower(concat('%',:search,'%')) " +
+            "or lower(coalesce(p.barcode,'')) like lower(concat('%',:search,'%'))) " +
+            "and (:categoryId is null or p.category.id=:categoryId) and (:brandId is null or p.brand.id=:brandId) " +
+            "and (:supplierId is null or p.supplier.id=:supplierId) and (:status is null or s.inventoryStatus=:status)")
+    Page<Stock> searchInventory(@Param("search") String search, @Param("categoryId") Long categoryId,
+                                @Param("brandId") Long brandId, @Param("supplierId") Long supplierId,
+                                @Param("status") StockStatus status, Pageable pageable);
+
+    @Query("select coalesce(sum(s.availableQuantity),0) from Stock s where s.product is not null")
+    long totalAvailableQuantity();
+    @Query("select coalesce(sum(s.damagedQuantity),0) from Stock s where s.product is not null")
+    long totalDamagedQuantity();
+    @Query("select coalesce(sum(s.inventoryValue),0) from Stock s where s.product is not null")
+    java.math.BigDecimal totalInventoryValue();
+    long countByProductIsNotNull();
+    long countByInventoryStatusAndProductIsNotNull(StockStatus status);
 }
 

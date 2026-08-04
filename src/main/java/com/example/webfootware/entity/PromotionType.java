@@ -1,0 +1,2 @@
+package com.example.webfootware.entity;
+public enum PromotionType { PERCENTAGE_DISCOUNT, FIXED_AMOUNT_DISCOUNT, PRODUCT_DISCOUNT, CATEGORY_DISCOUNT, BRAND_DISCOUNT, BUY_ONE_GET_ONE }

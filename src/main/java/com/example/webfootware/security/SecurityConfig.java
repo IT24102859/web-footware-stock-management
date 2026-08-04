@@ -22,9 +22,21 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
             .authorizeHttpRequests(authz -> authz
-                .requestMatchers("/", "/footware", "/login", "/feedback", "/css/**", "/js/**", "/images/**", "/static/**", "/uploads/**", "/test-observers").permitAll()
+                .requestMatchers("/", "/footware", "/login", "/feedback", "/css/**", "/js/**", "/images/**", "/static/**", "/uploads/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/management/products/*/status", "/management/products/*/delete")
                     .hasRole("IT_TECHNICIAN")
+                .requestMatchers(HttpMethod.POST, "/management/stocks/**")
+                    .hasAnyRole("IT_TECHNICIAN", "WAREHOUSE_SUPERVISOR")
+                .requestMatchers("/management/promotions/**")
+                    .hasAnyRole("IT_TECHNICIAN", "MARKETING_EXECUTIVE", "SHOP_MANAGER")
+                .requestMatchers("/reports/**")
+                    .hasAnyRole("IT_TECHNICIAN", "ACCOUNTANT", "SHOP_MANAGER", "WAREHOUSE_SUPERVISOR", "SALES_ASSISTANT")
+                .requestMatchers(HttpMethod.GET, "/management/stocks/initial", "/management/stocks/*/add",
+                        "/management/stocks/*/reduce", "/management/stocks/*/adjust",
+                        "/management/stocks/*/damaged", "/management/stocks/*/restore-damaged")
+                    .hasAnyRole("IT_TECHNICIAN", "WAREHOUSE_SUPERVISOR")
+                .requestMatchers(HttpMethod.GET, "/management/stocks/**")
+                    .hasAnyRole("IT_TECHNICIAN", "WAREHOUSE_SUPERVISOR", "SHOP_MANAGER", "SALES_ASSISTANT", "ACCOUNTANT")
                 .requestMatchers(HttpMethod.POST, "/management/products/add", "/management/products/*/edit")
                     .hasAnyRole("IT_TECHNICIAN", "WAREHOUSE_SUPERVISOR")
                 .requestMatchers(HttpMethod.GET, "/management/products/add", "/management/products/*/edit")

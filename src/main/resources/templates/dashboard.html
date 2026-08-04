@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | Footwear Stock</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/premium-ui.css}"><link rel="stylesheet" th:href="@{/css/saas-theme.css}">
+</head>
+<body class="app-shell dashboard-shell">
+<aside th:replace="~{fragments/enterprise-layout :: sidebar('dashboard')}"></aside>
+<div class="app-main">
+    <header th:replace="~{fragments/enterprise-layout :: topbar('Dashboard','Overview')}"></header>
+    <main class="app-content dashboard-content">
+        <div th:replace="~{fragments/enterprise-layout :: toasts}"></div>
+
+        <section class="dashboard-hero" aria-labelledby="dashboardGreeting">
+            <div class="hero-copy">
+                <span class="hero-eyebrow"><i class="fas fa-sparkles"></i> Store overview</span>
+                <h1 id="dashboardGreeting">Good <span data-daypart>morning</span>, <span th:text="${layoutUser != null ? layoutUser.firstName : 'there'}">there</span>!</h1>
+                <p>Here is what is happening across your footwear workspace today.</p>
+                <div class="hero-meta"><span><i class="far fa-calendar"></i> <time data-current-date></time></span><span class="hero-role" th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(layoutRole,'_',' ')))}">Team member</span></div>
+                <a class="btn btn-lime" th:href="${layoutRole == 'MARKETING_EXECUTIVE' ? '/management/promotions' : (layoutRole == 'SALES_ASSISTANT' ? '/sales-assistant/sales/process' : '/management/stocks')}"><span th:text="${layoutRole == 'SALES_ASSISTANT' ? 'Start a sale' : (layoutRole == 'MARKETING_EXECUTIVE' ? 'View promotions' : 'View overview')}">View overview</span><i class="fas fa-arrow-right"></i></a>
+            </div>
+            <div class="hero-visual" aria-hidden="true"><span class="shoe-ring"><i class="fas fa-shoe-prints"></i></span><span class="hero-stat"><i class="fas fa-bolt"></i> Live workspace</span></div>
+        </section>
+
+        <section class="dashboard-kpis" aria-label="Key performance indicators">
+            <th:block th:if="${layoutRole == 'IT_TECHNICIAN'}">
+                <article class="dashboard-kpi"><span class="kpi-icon violet"><i class="fas fa-shoe-prints"></i></span><div><p>Total products</p><strong th:text="${productCount}">0</strong><small>Catalog records</small></div></article>
+                <article class="dashboard-kpi"><span class="kpi-icon lime"><i class="fas fa-users"></i></span><div><p>System users</p><strong th:text="${#lists.size(users)}">0</strong><small>Across all roles</small></div></article>
+                <article class="dashboard-kpi"><span class="kpi-icon cyan"><i class="fas fa-truck"></i></span><div><p>Total suppliers</p><strong th:text="${#lists.size(suppliers)}">0</strong><small>Supplier records</small></div></article>
+                <article class="dashboard-kpi"><span class="kpi-icon amber"><i class="fas fa-layer-group"></i></span><div><p>Categories</p><strong th:text="${categoryCount}">0</strong><small th:text="${brandCount + ' brands'}">0 brands</small></div></article>
+            </th:block>
+            <th:block th:if="${layoutRole == 'WAREHOUSE_SUPERVISOR'}">
+                <article class="dashboard-kpi"><span class="kpi-icon violet"><i class="fas fa-boxes-stacked"></i></span><div><p>Stock records</p><strong th:text="${totalItems}">0</strong><small>Products with stock</small></div></article>
+                <article class="dashboard-kpi"><span class="kpi-icon lime"><i class="fas fa-cubes"></i></span><div><p>Units available</p><strong th:text="${totalQuantity}">0</strong><small>Current quantity</small></div></article>
+                <article class="dashboard-kpi"><span class="kpi-icon amber"><i class="fas fa-triangle-exclamation"></i></span><div><p>Low stock</p><strong th:text="${lowStockCount}">0</strong><small>Needs attention</small></div></article>
+            </th:block>
+            <th:block th:if="${layoutRole == 'SHOP_MANAGER'}">
+                <article class="dashboard-kpi"><span class="kpi-icon violet"><i class="fas fa-boxes-stacked"></i></span><div><p>Stock records</p><strong th:text="${totalItems}">0</strong><small>Tracked products</small></div></article>
+                <article class="dashboard-kpi"><span class="kpi-icon lime"><i class="fas fa-coins"></i></span><div><p>Inventory value</p><strong th:text="${'Rs. ' + #numbers.formatDecimal(totalStockValue,1,2)}">Rs. 0.00</strong><small>Current valuation</small></div></article>
+                <article class="dashboard-kpi"><span class="kpi-icon amber"><i class="fas fa-triangle-exclamation"></i></span><div><p>Low stock</p><strong th:text="${lowStockCount}">0</strong><small>Needs attention</small></div></article>
+                <article class="dashboard-kpi"><span class="kpi-icon cyan"><i class="fas fa-truck"></i></span><div><p>Active suppliers</p><strong th:text="${supplierCount}">0</strong><small>Available partners</small></div></article>
+            </th:block>
+            <th:block th:if="${layoutRole == 'SALES_ASSISTANT'}">
+                <article class="dashboard-kpi"><span class="kpi-icon lime"><i class="fas fa-wallet"></i></span><div><p>Today's sales</p><strong th:text="${'Rs. ' + #numbers.formatDecimal(todayRevenue,1,2)}">Rs. 0.00</strong><small th:text="${todaySalesCount + ' transactions'}">0 transactions</small></div></article>
+                <article class="dashboard-kpi"><span class="kpi-icon violet"><i class="fas fa-calendar-week"></i></span><div><p>Weekly revenue</p><strong th:text="${'Rs. ' + #numbers.formatDecimal(weeklyRevenue,1,2)}">Rs. 0.00</strong><small th:text="${weeklySalesCount + ' sales'}">0 sales</small></div></article>
+                <article class="dashboard-kpi"><span class="kpi-icon cyan"><i class="fas fa-calendar"></i></span><div><p>Monthly revenue</p><strong th:text="${'Rs. ' + #numbers.formatDecimal(monthlyRevenue,1,2)}">Rs. 0.00</strong><small th:text="${monthlySalesCount + ' sales'}">0 sales</small></div></article>
+                <article class="dashboard-kpi"><span class="kpi-icon amber"><i class="fas fa-bag-shopping"></i></span><div><p>Items sold today</p><strong th:text="${todayItemsSold}">0</strong><small>Completed units</small></div></article>
+            </th:block>
+            <th:block th:if="${layoutRole == 'MARKETING_EXECUTIVE'}">
+                <article class="dashboard-kpi"><span class="kpi-icon violet"><i class="fas fa-bullhorn"></i></span><div><p>Ongoing promotions</p><strong th:text="${#lists.size(ongoingPromotions)}">0</strong><small>Current campaigns</small></div></article>
+                <article class="dashboard-kpi"><span class="kpi-icon lime"><i class="fas fa-comments"></i></span><div><p>Recent feedback</p><strong th:text="${#lists.size(recentFeedback)}">0</strong><small>Customer messages</small></div></article>
+                <article class="dashboard-kpi"><span class="kpi-icon amber"><i class="fas fa-envelope"></i></span><div><p>Unread feedback</p><strong th:text="${unreadCount}">0</strong><small>Needs a response</small></div></article>
+            </th:block>
+            <th:block th:if="${layoutRole == 'ACCOUNTANT'}">
+                <article class="dashboard-kpi"><span class="kpi-icon lime"><i class="fas fa-chart-line"></i></span><div><p>Monthly revenue</p><strong th:text="${'Rs. ' + #numbers.formatDecimal(monthlyRevenue,1,2)}">Rs. 0.00</strong><small th:text="${monthlySalesCount + ' sales'}">0 sales</small></div></article>
+                <article class="dashboard-kpi"><span class="kpi-icon violet"><i class="fas fa-vault"></i></span><div><p>Inventory value</p><strong th:text="${'Rs. ' + #numbers.formatDecimal(totalStockValue,1,2)}">Rs. 0.00</strong><small>Cost valuation</small></div></article>
+                <article class="dashboard-kpi"><span class="kpi-icon cyan"><i class="fas fa-boxes-stacked"></i></span><div><p>Stock records</p><strong th:text="${totalItems}">0</strong><small>Tracked products</small></div></article>
+            </th:block>
+        </section>
+
+        <section class="dashboard-grid">
+            <article class="app-card dashboard-panel dashboard-overview">
+                <div class="panel-title"><div><span class="section-kicker">Operational pulse</span><h2>Workspace overview</h2></div><a th:if="${layoutRole != 'MARKETING_EXECUTIVE'}" th:href="@{/reports}" class="btn btn-ghost btn-sm">Open reports <i class="fas fa-arrow-up-right-from-square"></i></a></div>
+                <div class="overview-visual" th:if="${layoutRole == 'SALES_ASSISTANT'}">
+                    <div class="metric-bar"><span>Today</span><i><b th:style="${todayRevenue.signum() > 0 ? 'width:100%' : 'width:0'}"></b></i><strong th:text="${'Rs. ' + #numbers.formatDecimal(todayRevenue,1,2)}">0</strong></div>
+                    <div class="metric-bar"><span>This week</span><i><b th:style="${weeklyRevenue.signum() > 0 ? 'width:100%' : 'width:0'}"></b></i><strong th:text="${'Rs. ' + #numbers.formatDecimal(weeklyRevenue,1,2)}">0</strong></div>
+                    <div class="metric-bar"><span>This month</span><i><b th:style="'width:' + ${monthlyRevenue.signum() == 0 ? 0 : 100} + '%' "></b></i><strong th:text="${'Rs. ' + #numbers.formatDecimal(monthlyRevenue,1,2)}">0</strong></div>
+                </div>
+                <div class="dashboard-empty" th:unless="${layoutRole == 'SALES_ASSISTANT'}"><span><i class="fas fa-chart-simple"></i></span><h3>Your live reports are ready</h3><p>Open Reports &amp; Analytics to explore database-backed inventory and performance trends.</p></div>
+            </article>
+
+            <aside class="quick-actions-card">
+                <div><span class="section-kicker">Shortcuts</span><h2>Quick actions</h2><p>Jump straight into your most-used workflows.</p></div>
+                <div class="quick-action-list">
+                    <a th:if="${layoutRole == 'IT_TECHNICIAN' or layoutRole == 'WAREHOUSE_SUPERVISOR'}" th:href="@{/management/products/add}"><i class="fas fa-plus"></i><span>Add product</span><i class="fas fa-chevron-right"></i></a>
+                    <a th:if="${layoutRole == 'IT_TECHNICIAN'}" th:href="@{/it-technician/suppliers/add}"><i class="fas fa-truck"></i><span>Add supplier</span><i class="fas fa-chevron-right"></i></a>
+                    <a th:if="${layoutRole == 'WAREHOUSE_SUPERVISOR' or layoutRole == 'IT_TECHNICIAN'}" th:href="@{/management/stocks/initial}"><i class="fas fa-box-open"></i><span>Initial stock</span><i class="fas fa-chevron-right"></i></a>
+                    <a th:if="${layoutRole == 'SHOP_MANAGER'}" th:href="@{/shop-manager/purchases/add}"><i class="fas fa-file-circle-plus"></i><span>New purchase order</span><i class="fas fa-chevron-right"></i></a>
+                    <a th:if="${layoutRole == 'SALES_ASSISTANT'}" th:href="@{/sales-assistant/sales/process}"><i class="fas fa-cash-register"></i><span>New sale</span><i class="fas fa-chevron-right"></i></a>
+                    <a th:if="${layoutRole == 'MARKETING_EXECUTIVE'}" th:href="@{/management/promotions/create}"><i class="fas fa-wand-magic-sparkles"></i><span>Create promotion</span><i class="fas fa-chevron-right"></i></a>
+                    <a th:if="${layoutRole != 'MARKETING_EXECUTIVE'}" th:href="@{/reports}"><i class="fas fa-chart-column"></i><span>View reports</span><i class="fas fa-chevron-right"></i></a>
+                </div>
+            </aside>
+        </section>
+    </main>
+</div>
+<div class="sidebar-backdrop" data-sidebar-backdrop></div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/premium-ui.js}"></script>
+</body>
+</html>

@@ -900,6 +900,85 @@
   }
 })();
 
+/* Dashboard presentation helpers. */
+(() => {
+  const date = document.querySelector('[data-current-date]');
+  if (date) {
+    const now = new Date();
+    date.dateTime = now.toISOString().slice(0, 10);
+    date.textContent = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(now);
+    const daypart = document.querySelector('[data-daypart]');
+    if (daypart) daypart.textContent = now.getHours() < 12 ? 'morning' : now.getHours() < 18 ? 'afternoon' : 'evening';
+  }
+  const search = document.getElementById('globalSearch');
+  if (search) {
+    const filterDashboard = () => {
+      const query = search.value.trim().toLowerCase();
+      document.querySelectorAll('.dashboard-kpi,.quick-action-list a').forEach(item => {
+        item.hidden = Boolean(query) && !item.textContent.toLowerCase().includes(query);
+      });
+    };
+    search.addEventListener('input', filterDashboard);
+    document.addEventListener('keydown', event => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault(); search.focus(); search.select();
+      }
+      if (event.key === 'Escape' && document.activeElement === search) { search.value = ''; filterDashboard(); search.blur(); }
+    });
+  }
+})();
+
+/* Enterprise v2 behavior for legacy Thymeleaf screens. */
+(() => {
+  const body = document.body;
+  if (!body || body.classList.contains('app-shell')) return;
+  body.classList.add('enterprise-v2');
+
+  const savedTheme = localStorage.getItem('footwear-theme') || 'light';
+  body.classList.toggle('v2-dark', savedTheme === 'dark');
+  document.querySelectorAll('.premium-icon-btn[title="Toggle theme"]').forEach(button => {
+    const refresh = () => { button.innerHTML = body.classList.contains('v2-dark') ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>'; };
+    refresh();
+    button.addEventListener('click', () => {
+      body.classList.toggle('v2-dark');
+      localStorage.setItem('footwear-theme', body.classList.contains('v2-dark') ? 'dark' : 'light');
+      refresh();
+    });
+  });
+
+  const sidebar = document.querySelector('.sidebar');
+  if (sidebar) {
+    const topbar = document.querySelector('.main-content > .d-flex:first-child');
+    if (topbar && !topbar.querySelector('[data-v2-menu]')) {
+      const menu = document.createElement('button');
+      menu.type = 'button'; menu.className = 'premium-icon-btn v2-menu-button'; menu.dataset.v2Menu = '';
+      menu.setAttribute('aria-label', 'Open navigation'); menu.innerHTML = '<i class="fas fa-bars"></i>';
+      topbar.prepend(menu);
+      menu.addEventListener('click', () => body.classList.toggle('v2-mobile-open'));
+    }
+    sidebar.querySelectorAll('a').forEach(link => link.addEventListener('click', () => body.classList.remove('v2-mobile-open')));
+  }
+
+  const alerts = Array.from(document.querySelectorAll('.main-content > .alert, main > .alert'));
+  if (alerts.length) {
+    let stack = document.querySelector('.toast-stack');
+    if (!stack) { stack = document.createElement('div'); stack.className = 'toast-stack'; stack.setAttribute('aria-live', 'polite'); body.appendChild(stack); }
+    alerts.forEach(alert => {
+      const kind = alert.classList.contains('alert-danger') ? 'error' : alert.classList.contains('alert-warning') ? 'warning' : alert.classList.contains('alert-info') ? 'info' : 'success';
+      const icon = kind === 'success' ? 'check' : kind === 'error' ? 'exclamation' : kind === 'warning' ? 'triangle-exclamation' : 'info';
+      const toast = document.createElement('div'); toast.className = `app-toast toast-${kind}`; toast.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+      toast.innerHTML = `<span class="toast-icon"><i class="fas fa-${icon}"></i></span><div><strong>${kind.charAt(0).toUpperCase()+kind.slice(1)}</strong><p></p></div><button type="button" aria-label="Close"><i class="fas fa-xmark"></i></button>`;
+      toast.querySelector('p').textContent = alert.textContent.trim(); toast.querySelector('button').addEventListener('click', () => toast.remove()); stack.appendChild(toast); alert.remove(); setTimeout(() => toast.remove(), 5200);
+    });
+  }
+
+  document.querySelectorAll('.btn').forEach(button => button.addEventListener('pointerdown', event => {
+    const ripple = document.createElement('span'); ripple.className = 'v2-ripple';
+    const rect = button.getBoundingClientRect(); ripple.style.left = `${event.clientX-rect.left}px`; ripple.style.top = `${event.clientY-rect.top}px`;
+    button.appendChild(ripple); setTimeout(() => ripple.remove(), 550);
+  }));
+})();
+
 /* Enterprise shell interactions. */
 (() => {
   const shell = document.querySelector('.app-shell');

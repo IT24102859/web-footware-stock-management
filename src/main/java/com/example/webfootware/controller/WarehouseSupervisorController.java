@@ -46,7 +46,7 @@ public class WarehouseSupervisorController {
         model.addAttribute("totalItems", allStocks.size());
         model.addAttribute("lowStockCount", lowStocks.size());
         model.addAttribute("totalQuantity", totalQuantity);
-        return "warehouse-supervisor/dashboard";
+        return "dashboard";
     }
 
     @GetMapping("/stocks")
@@ -133,26 +133,6 @@ public class WarehouseSupervisorController {
     public String lowStocks(Model model) {
         model.addAttribute("lowStocks", stockRepository.findLowStockItems());
         return "warehouse-supervisor/low-stocks";
-    }
-
-    @GetMapping("/test-observers")
-    public String testObservers(RedirectAttributes redirectAttributes) {
-        Stock testStock = new Stock();
-        testStock.setItemId("TEST-OBSERVER");
-        testStock.setItemName("Test Observer Item");
-        testStock.setType(Stock.ItemType.FLIP_FLOPS);
-        testStock.setGender(Stock.Gender.MEN);
-        testStock.setQuantity(5);
-        testStock.setPrice(BigDecimal.valueOf(19.99));
-        testStock.setLowStockThreshold(10);
-        testStock.setReorderLevel(10);
-
-        if (stockManager != null) {
-            stockManager.notifyStockAdded(testStock);
-            stockManager.notifyStockLow(testStock);
-        }
-        redirectAttributes.addFlashAttribute("success", "Observer test completed");
-        return "redirect:/warehouse-supervisor/stocks";
     }
 
     @GetMapping("/api/stocks")
