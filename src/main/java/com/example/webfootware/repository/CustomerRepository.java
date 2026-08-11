@@ -1,0 +1,5 @@
+package com.example.webfootware.repository;
+import com.example.webfootware.entity.*;import org.springframework.data.domain.*;import org.springframework.data.jpa.repository.*;import org.springframework.data.repository.query.Param;import java.util.*;
+public interface CustomerRepository extends JpaRepository<Customer,Long>{boolean existsByPhone(String phone);boolean existsByPhoneAndIdNot(String phone,Long id);boolean existsByEmailIgnoreCase(String email);boolean existsByEmailIgnoreCaseAndIdNot(String email,Long id);Optional<Customer> findTopByCustomerCodeStartingWithOrderByCustomerCodeDesc(String prefix);
+ @Query("select c from Customer c where (:status is null or c.status=:status) and (:q is null or :q='' or lower(replace(concat(concat(c.firstName,' '),c.lastName),'  ',' ')) like lower(concat('%',:q,'%')) or lower(c.customerCode) like lower(concat('%',:q,'%')) or lower(c.phone) like lower(concat('%',:q,'%')) or lower(coalesce(c.email,'')) like lower(concat('%',:q,'%')))")Page<Customer> search(@Param("q")String query,@Param("status")CustomerStatus status,Pageable pageable);
+}

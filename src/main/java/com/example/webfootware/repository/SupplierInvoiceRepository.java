@@ -1,0 +1,3 @@
+package com.example.webfootware.repository;
+import com.example.webfootware.entity.*;import org.springframework.data.jpa.repository.*;import org.springframework.data.repository.query.Param;import java.math.BigDecimal;import java.util.*;
+public interface SupplierInvoiceRepository extends JpaRepository<SupplierInvoice,Long>{boolean existsBySupplierIdAndInvoiceNumberIgnoreCase(Long supplierId,String invoiceNumber);List<SupplierInvoice> findTop20ByOrderByDueDateAsc();@Query("select coalesce(sum(i.outstandingAmount),0) from SupplierInvoice i where i.supplier.id=:id") BigDecimal outstandingForSupplier(@Param("id")Long id);}

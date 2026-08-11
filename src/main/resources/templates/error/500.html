@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Unexpected error</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/premium-ui.css}">
+</head>
+<body class="error-page">
+<main class="error-state" role="main">
+    <span class="error-state-icon"><i class="fas fa-triangle-exclamation"></i></span>
+    <p class="eyebrow">Error 500</p>
+    <h1>Something Went Wrong</h1>
+    <p>We couldn't complete your request. Please try again.</p>
+    <div class="error-state-actions"><a class="btn btn-primary" th:href="@{/dashboard}">Back to Dashboard</a> <button class="btn btn-secondary" type="button" onclick="history.back()">Go Back</button></div>
+</main>
+</body>
+</html>

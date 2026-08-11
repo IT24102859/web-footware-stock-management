@@ -339,13 +339,13 @@
             
             if (!isValid) {
                 e.preventDefault();
-                alert('Please fill in all required fields.');
+                window.appFeedback.error('Please fill in all required fields.');
             }
             const balance = document.getElementById('currentBalance');
             if (balance && Number(balance.value || 0) < 0) {
                 e.preventDefault();
                 balance.classList.add('is-invalid');
-                alert('Current balance cannot be negative.');
+                window.appFeedback.error('Current balance cannot be negative.');
             }
         });
     </script>

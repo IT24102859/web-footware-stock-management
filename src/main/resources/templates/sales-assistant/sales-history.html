@@ -40,8 +40,11 @@
             <div class="card">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <h5 class="mb-0"><i class="fas fa-file-invoice-dollar me-2"></i>Invoices</h5>
-                    <form th:action="@{/sales-assistant/sales/history}" method="get" class="d-flex gap-2">
+                    <form th:action="@{/sales-assistant/sales/history}" method="get" class="d-flex gap-2 flex-wrap">
                         <input class="form-control" name="search" th:value="${search}" placeholder="Search invoice, customer, phone">
+                        <select class="form-select" name="paymentMethod"><option value="">All payment methods</option><option th:each="m:${paymentMethods}" th:value="${m}" th:text="${#strings.replace(m,'_',' ')}" th:selected="${m==paymentMethod}"></option></select>
+                        <select class="form-select" name="saleStatus"><option value="">All sale statuses</option><option th:each="s:${saleStatuses}" th:value="${s}" th:text="${#strings.replace(s,'_',' ')}" th:selected="${s==saleStatus}"></option></select>
+                        <input class="form-control" type="date" name="fromDate" th:value="${fromDate}"><input class="form-control" type="date" name="toDate" th:value="${toDate}">
                         <button class="btn btn-primary" type="submit"><i class="fas fa-search"></i></button>
                     </form>
                 </div>

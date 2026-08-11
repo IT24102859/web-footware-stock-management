@@ -64,11 +64,32 @@
                                     <label class="form-label">Return Quantity</label>
                                     <input type="number" name="quantity" class="form-control" min="1" value="1" required>
                                 </div>
+                                <div class="row g-3 mb-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Item condition</label>
+                                        <select name="condition" class="form-select" required>
+                                            <option th:each="condition : ${returnConditions}" th:value="${condition}"
+                                                    th:text="${#strings.replace(condition, '_', ' ')}"></option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Refund method</label>
+                                        <select name="refundMethod" class="form-select" required>
+                                            <option th:each="method : ${refundMethods}" th:value="${method}"
+                                                    th:text="${#strings.replace(method, '_', ' ')}"></option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Refund reference</label>
+                                    <input name="refundReference" class="form-control" maxlength="100"
+                                           placeholder="Optional bank/card reversal reference">
+                                </div>
                                 <div class="mb-3">
                                     <label class="form-label">Reason</label>
                                     <textarea name="reason" class="form-control" rows="3" placeholder="Damaged item, wrong size, customer request..."></textarea>
                                 </div>
-                                <button class="btn btn-warning w-100" type="submit"><i class="fas fa-rotate-left me-2"></i>Process Return & Restore Stock</button>
+                                <button class="btn btn-warning w-100" type="submit"><i class="fas fa-rotate-left me-2"></i>Process Controlled Return</button>
                             </form>
                         </div>
                     </div>

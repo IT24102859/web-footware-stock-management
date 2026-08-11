@@ -31,3 +31,11 @@ build/
 
 ### VS Code ###
 .vscode/
+logs/
+uploads/
+backups/
+.env
+.env.*
+!.env.example
+*.bak
+*.log

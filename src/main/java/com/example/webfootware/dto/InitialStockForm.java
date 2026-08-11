@@ -7,8 +7,8 @@ import lombok.Data;
 
 @Data
 public class InitialStockForm {
-    @NotNull(message = "Product is required")
-    private Long productId;
+    @NotNull(message = "Product variant is required")
+    private Long variantId;
     @NotNull(message = "Available quantity is required")
     @Min(value = 0, message = "Available quantity cannot be negative")
     private Integer availableQuantity = 0;

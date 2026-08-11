@@ -42,6 +42,9 @@ public class SalesReturn {
 
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal refundAmount;
+    @Enumerated(EnumType.STRING) @Column(name="return_condition",length=30) private ReturnCondition condition = ReturnCondition.RESTOCKABLE;
+    @Enumerated(EnumType.STRING) @Column(length=30) private RefundMethod refundMethod = RefundMethod.CASH;
+    @Column(length=100) private String refundReference;
 
     @Column(nullable = false)
     private LocalDateTime returnDate = LocalDateTime.now();

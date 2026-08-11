@@ -1,4 +1,23 @@
 (function () {
+  if (!document.querySelector('script[data-form-system]')) {
+    const formSystem = document.createElement('script');
+    formSystem.src = '/js/form-system.js'; formSystem.defer = true; formSystem.dataset.formSystem = '';
+    document.head.appendChild(formSystem);
+  }
+  if (!document.querySelector('script[data-table-system]')) {
+    const tableSystem = document.createElement('script');
+    tableSystem.src = '/js/table-system.js';
+    tableSystem.defer = true;
+    tableSystem.dataset.tableSystem = '';
+    document.head.appendChild(tableSystem);
+  }
+  if (!document.querySelector('script[data-feedback-system]')) {
+    const feedbackSystem = document.createElement('script');
+    feedbackSystem.src = '/js/feedback-system.js';
+    feedbackSystem.defer = true;
+    feedbackSystem.dataset.feedbackSystem = '';
+    document.head.appendChild(feedbackSystem);
+  }
   const ready = (fn) => {
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', fn);
@@ -898,6 +917,110 @@
       return 0;
     }
   }
+})();
+
+/* Shared CRUD actions, tooltips, loading states, and confirmations. */
+(() => {
+  const ready = callback => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', callback) : callback();
+  ready(() => {
+    const modal = createConfirmationDialog();
+    enhanceActionTables();
+    installActionMenuDelegation();
+    enhanceButtons();
+    enhanceInlineConfirmations(modal);
+    installTooltips();
+  });
+
+  function enhanceActionTables() {
+    document.querySelectorAll('table').forEach(table => {
+      const headers = Array.from(table.querySelectorAll('thead th'));
+      const actionIndex = headers.findIndex(header => /actions?/i.test(header.textContent.trim()));
+      if (actionIndex < 0) return;
+      table.querySelectorAll('tbody tr').forEach(row => {
+        const cell = row.children[actionIndex];
+        if (!cell || cell.querySelector('.empty-state,.movement-empty') || cell.dataset.saasActions) return;
+        cell.dataset.saasActions = 'true';
+        const source = cell.querySelector('.row-actions,.product-actions') || cell;
+        const candidates = Array.from(source.children).filter(element => element.matches('a,button,form') && !element.hidden);
+        if (!candidates.length) return;
+        const wrapper = document.createElement('div'); wrapper.className = 'saas-row-actions'; wrapper.setAttribute('role','group'); wrapper.setAttribute('aria-label','Row actions');
+        const primary = [], extras = [];
+        candidates.forEach(element => {
+          const control = element.matches('form') ? element.querySelector('button,a') : element;
+          const label = actionLabel(control);
+          if (/^view|details|invoice$/i.test(label)) primary.push({ element, control, kind:'view' });
+          else if (/^edit|adjust( stock)?$/i.test(label) && primary.filter(item => item.kind === 'edit').length === 0) primary.push({ element, control, kind: /adjust/i.test(label)?'adjust':'edit' });
+          else extras.push({ element, control, label });
+        });
+        primary.slice(0,2).forEach(item => {
+          item.control.classList.add('saas-action',`saas-action-${item.kind}`); item.control.setAttribute('aria-label',actionLabel(item.control)); item.control.dataset.saasTooltip=actionLabel(item.control); wrapper.appendChild(item.element);
+        });
+        primary.slice(2).forEach(item => extras.unshift({element:item.element,control:item.control,label:actionLabel(item.control)}));
+        if (extras.length) wrapper.appendChild(createMoreMenu(extras));
+        if (source !== cell) source.replaceWith(wrapper); else cell.appendChild(wrapper);
+      });
+    });
+  }
+
+  function createMoreMenu(items) {
+    const wrap=document.createElement('div');wrap.className='saas-more-wrap';
+    const button=document.createElement('button');button.type='button';button.className='saas-action saas-more';button.setAttribute('aria-label','More actions');button.setAttribute('aria-expanded','false');button.setAttribute('aria-haspopup','menu');button.innerHTML='<i class="fas fa-ellipsis-vertical"></i>';button.dataset.saasTooltip='More actions';
+    const menu=document.createElement('div');menu.className='saas-more-menu';menu.setAttribute('role','menu');menu.setAttribute('aria-hidden','true');
+    items.forEach(({element,control,label})=>{if(!control)return;control.removeAttribute('title');control.removeAttribute('data-bs-toggle');control.removeAttribute('data-bs-title');control.className='';const lower=label.toLowerCase();if(/delete|remove|reject|cancel/.test(lower))control.classList.add('saas-danger-action');else if(/discontinue|damage|disable|block/.test(lower))control.classList.add('saas-warning-action');else if(/activate|approve|restore|receive/.test(lower))control.classList.add('saas-status-action');if(!control.querySelector('span')&&!control.textContent.trim()){const span=document.createElement('span');span.textContent=label;control.appendChild(span)}else if(!control.textContent.trim().replace(/\s/g,'')){control.append(document.createTextNode(label));}if(/edit/i.test(label))control.classList.add('saas-mobile-edit');control.setAttribute('role','menuitem');menu.appendChild(element)});
+    menu._saasTrigger=button;
+    const close=focusTrigger=>{menu.classList.remove('is-open');menu.setAttribute('aria-hidden','true');button.setAttribute('aria-expanded','false');wrap.classList.remove('is-open');if(focusTrigger)button.focus()};
+    const position=()=>{const rect=button.getBoundingClientRect();const width=Math.max(190,menu.offsetWidth);const left=Math.min(window.innerWidth-width-8,Math.max(8,rect.right-width));const spaceBelow=window.innerHeight-rect.bottom;menu.style.left=`${left}px`;menu.style.right='auto';if(spaceBelow>=Math.min(menu.scrollHeight+10,260)){menu.style.top=`${rect.bottom+7}px`;menu.style.bottom='auto'}else{menu.style.top='auto';menu.style.bottom=`${window.innerHeight-rect.top+7}px`}};
+    button._saasMenu=menu;menu._saasClose=close;menu._saasPosition=position;
+    wrap.append(button);document.body.appendChild(menu);return wrap;
+  }
+
+  function closeAllActionMenus(exceptMenu) {document.querySelectorAll('.saas-more-menu.is-open').forEach(menu=>{if(menu===exceptMenu)return;menu.classList.remove('is-open');menu.setAttribute('aria-hidden','true');const trigger=menu._saasTrigger;trigger?.setAttribute('aria-expanded','false');trigger?.closest('.saas-more-wrap')?.classList.remove('is-open')})}
+
+  function installActionMenuDelegation() {
+    document.addEventListener('click',event=>{
+      const trigger=event.target.closest('.saas-more');
+      if(trigger){event.preventDefault();event.stopPropagation();const menu=trigger._saasMenu;if(!menu){console.error('Action menu not found for trigger');return}const opening=!menu.classList.contains('is-open');closeAllActionMenus(menu);if(!opening){menu._saasClose?.();return}trigger.closest('.saas-more-wrap')?.classList.add('is-open');menu.classList.add('is-open');menu.setAttribute('aria-hidden','false');trigger.setAttribute('aria-expanded','true');menu._saasPosition?.();return}
+      if(event.target.closest('.saas-more-menu'))return;
+      closeAllActionMenus();
+    });
+    document.addEventListener('keydown',event=>{
+      const trigger=event.target.closest?.('.saas-more');
+      if(trigger&&(event.key==='Enter'||event.key===' '||event.key==='ArrowDown')){event.preventDefault();if(!trigger._saasMenu?.classList.contains('is-open'))trigger.click();if(event.key==='ArrowDown')trigger._saasMenu?.querySelector('a,button')?.focus();return}
+      const menu=event.target.closest?.('.saas-more-menu');
+      if(!menu){if(event.key==='Escape')closeAllActionMenus();return}
+      const controls=Array.from(menu.querySelectorAll('a,button'));const index=controls.indexOf(document.activeElement);
+      if(event.key==='Escape'){event.preventDefault();const menuTrigger=menu._saasTrigger;menu._saasClose?.(true);menuTrigger?.focus()}
+      if(event.key==='ArrowDown'){event.preventDefault();controls[(index+1)%controls.length]?.focus()}
+      if(event.key==='ArrowUp'){event.preventDefault();controls[(index-1+controls.length)%controls.length]?.focus()}
+    });
+    const closeForViewportChange=()=>closeAllActionMenus();
+    window.addEventListener('resize',closeForViewportChange,{passive:true});
+    window.addEventListener('scroll',closeForViewportChange,{passive:true,capture:true});
+  }
+
+  function actionLabel(control) {
+    if (!control) return 'Action';
+    const explicit=control.dataset.bsTitle||control.getAttribute('title')||control.getAttribute('aria-label');if(explicit)return explicit.replace(/ product$/i,'').trim();
+    const text=control.textContent.trim();if(text)return text;
+    const icon=control.querySelector('i')?.className||'';if(icon.includes('eye'))return'View details';if(icon.includes('edit')||icon.includes('pen'))return'Edit';if(icon.includes('trash'))return'Delete';if(icon.includes('power'))return'Change status';if(icon.includes('plus'))return'Add';if(icon.includes('minus'))return'Reduce';if(icon.includes('print'))return'Print';return'Action';
+  }
+
+  function enhanceButtons() {
+    document.querySelectorAll('a.btn,button.btn').forEach(button=>{const text=button.textContent.toLowerCase();if(/excel/.test(text))button.classList.add('btn-export-excel');if(/pdf/.test(text))button.classList.add('btn-export-pdf');if(/print/.test(text))button.classList.add('btn-print')});
+    document.querySelectorAll('form').forEach(form=>form.addEventListener('submit',()=>{const button=form.querySelector('button[type="submit"],button:not([type])');if(!button||form.dataset.confirmPending==='true'||!form.checkValidity())return;button.classList.add('saas-loading');button.disabled=true;button.dataset.saasOriginal=button.innerHTML;button.innerHTML='<i class="fas fa-spinner fa-spin"></i> '+(button.textContent.trim()||'Working...')}));
+  }
+
+  function enhanceInlineConfirmations(modal) {
+    document.querySelectorAll('form[onsubmit*="confirm("],form[data-saas-confirm],form[data-confirm]').forEach(form=>{const source=form.getAttribute('onsubmit')||'';const match=source.match(/confirm\(['"]([^'"]+)/);const message=form.dataset.saasConfirm||form.dataset.confirm||match?.[1]||'Are you sure you want to continue?';form.removeAttribute('onsubmit');form.removeAttribute('data-confirm');form.addEventListener('submit',event=>{if(form.dataset.confirmed==='true')return;event.preventDefault();event.stopImmediatePropagation();const entity=inferEntity(form,message);const destructive=/delete|remove/i.test(`${form.action} ${message}`);modal.open({title:`${destructive?'Delete':'Confirm'} ${entity}?`,message,confirmLabel:destructive?`Delete ${entity}`:'Confirm',danger:destructive,onConfirm:()=>{form.dataset.confirmed='true';form.submit()}})},{capture:true})});
+  }
+
+  function inferEntity(form,message='') { const source=`${form.action} ${message}`.toLowerCase();for(const entity of ['Product','Supplier','Category','Brand','User','Role','Promotion','Stock Item'])if(source.includes(entity.toLowerCase().replace(' ',''))||source.includes(entity.toLowerCase()))return entity;return'Item'; }
+
+  function createConfirmationDialog() {
+    const root=document.createElement('div');root.className='saas-confirm-backdrop';root.setAttribute('aria-hidden','true');root.innerHTML='<div class="saas-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="saasConfirmTitle" aria-describedby="saasConfirmMessage"><span class="saas-confirm-icon"><i class="fas fa-triangle-exclamation"></i></span><h2 id="saasConfirmTitle">Confirm action</h2><p id="saasConfirmMessage">Are you sure?</p><div class="saas-confirm-actions"><button type="button" class="btn btn-secondary" data-saas-cancel>Cancel</button><button type="button" class="btn btn-danger" data-saas-confirm>Confirm</button></div></div>';document.body.appendChild(root);let callback=null,lastFocus=null;const cancel=root.querySelector('[data-saas-cancel]'),confirm=root.querySelector('[data-saas-confirm]');const close=()=>{root.classList.remove('is-open');root.setAttribute('aria-hidden','true');callback=null;lastFocus?.focus()};cancel.addEventListener('click',close);root.addEventListener('click',event=>{if(event.target===root)close()});confirm.addEventListener('click',()=>{const fn=callback;confirm.disabled=true;confirm.innerHTML='<i class="fas fa-spinner fa-spin"></i> Working...';if(fn)fn();else close()});document.addEventListener('keydown',event=>{if(root.classList.contains('is-open')&&event.key==='Escape')close()});const api={open(options){lastFocus=document.activeElement;callback=options.onConfirm;root.querySelector('h2').textContent=options.title||'Confirm action';root.querySelector('p').textContent=options.message||'Are you sure?';confirm.textContent=options.confirmLabel||'Confirm';confirm.className=`btn ${options.danger===false?'btn-primary':'btn-danger'}`;confirm.disabled=false;root.classList.add('is-open');root.setAttribute('aria-hidden','false');cancel.focus()},close};window.saasConfirm=options=>api.open(options);return api;
+  }
+
+  function installTooltips() {let tooltip=document.querySelector('.saas-action-tooltip');if(!tooltip){tooltip=document.createElement('div');tooltip.className='saas-action-tooltip';tooltip.setAttribute('role','tooltip');document.body.appendChild(tooltip)}document.addEventListener('pointerover',event=>{const target=event.target.closest('[data-saas-tooltip]');if(!target)return;tooltip.textContent=target.dataset.saasTooltip;const rect=target.getBoundingClientRect();tooltip.style.left=`${Math.max(8,rect.left+rect.width/2-tooltip.offsetWidth/2)}px`;tooltip.style.top=`${rect.top-32}px`;tooltip.classList.add('is-visible')});document.addEventListener('pointerout',event=>{if(event.target.closest('[data-saas-tooltip]'))tooltip.classList.remove('is-visible')});document.addEventListener('click',event=>{if(!event.target.closest('.saas-more-wrap,.saas-more-menu'))closeAllActionMenus()});}
 })();
 
 /* Dashboard presentation helpers. */

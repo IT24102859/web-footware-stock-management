@@ -16,6 +16,8 @@ public interface SalesRepository extends JpaRepository<Sales, Long> {
     long countByPromotionId(Long promotionId);
     List<Sales> findByPromotionIdOrderBySaleDateDesc(Long promotionId);
     Optional<Sales> findByInvoiceId(String invoiceId);
+    Optional<Sales> findTopByInvoiceIdStartingWithOrderByInvoiceIdDesc(String prefix);
+    List<Sales> findByCustomerIdOrderBySaleDateDesc(Long customerId);
     
     @Query("SELECT s FROM Sales s LEFT JOIN FETCH s.salesItems si LEFT JOIN FETCH si.stock LEFT JOIN FETCH s.promotion LEFT JOIN FETCH s.salesAssistant WHERE s.invoiceId = :invoiceId")
     Optional<Sales> findByInvoiceIdWithDetails(@Param("invoiceId") String invoiceId);

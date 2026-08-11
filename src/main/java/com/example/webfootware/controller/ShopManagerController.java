@@ -224,31 +224,12 @@ public class ShopManagerController {
 
     @GetMapping("/purchases")
     public String purchases(Model model) {
-        List<Purchase> purchases = purchaseRepository.findAll();
-        
-        // Calculate counts
-        long completedCount = purchases.stream()
-                .filter(purchase -> purchase.getStatus() == Purchase.PurchaseStatus.COMPLETED)
-                .count();
-        long pendingCount = purchases.stream()
-                .filter(purchase -> purchase.getStatus() == Purchase.PurchaseStatus.PENDING)
-                .count();
-        
-        model.addAttribute("purchases", purchases);
-        model.addAttribute("completedCount", completedCount);
-        model.addAttribute("pendingCount", pendingCount);
-        
-        return "shop-manager/purchases";
+        return "redirect:/purchasing";
     }
 
     @GetMapping("/purchases/add")
     public String addPurchaseForm(Model model) {
-        List<Supplier> suppliers = supplierRepository.findByActiveTrue();
-        List<Stock> stocks = stockRepository.findAll();
-        model.addAttribute("purchase", new Purchase());
-        model.addAttribute("suppliers", suppliers);
-        model.addAttribute("stocks", stocks);
-        return "shop-manager/add-purchase";
+        return "redirect:/purchasing/new";
     }
 
     @PostMapping("/purchases/add")
@@ -258,53 +239,7 @@ public class ShopManagerController {
                              @RequestParam List<BigDecimal> unitPrices,
                              Authentication authentication,
                              RedirectAttributes redirectAttributes) {
-        try {
-            User shopManager = (User) authentication.getPrincipal();
-            purchase.setShopManager(shopManager);
-            
-            // Generate purchase ID
-            String purchaseId = "PUR-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-            purchase.setPurchaseId(purchaseId);
-            
-            // Calculate total amount
-            BigDecimal totalAmount = BigDecimal.ZERO;
-            List<PurchaseItem> purchaseItems = new ArrayList<>();
-            
-            for (int i = 0; i < stockIds.size(); i++) {
-                Long stockId = stockIds.get(i);
-                Integer quantity = quantities.get(i);
-                BigDecimal unitPrice = unitPrices.get(i);
-                
-                if (quantity > 0) {
-                    Stock stock = stockRepository.findById(stockId).orElse(null);
-                    if (stock != null) {
-                        PurchaseItem purchaseItem = new PurchaseItem();
-                        purchaseItem.setPurchase(purchase);
-                        purchaseItem.setStock(stock);
-                        purchaseItem.setQuantity(quantity);
-                        purchaseItem.setUnitPrice(unitPrice);
-                        purchaseItem.setTotalPrice(unitPrice.multiply(BigDecimal.valueOf(quantity)));
-                        
-                        purchaseItems.add(purchaseItem);
-                        totalAmount = totalAmount.add(purchaseItem.getTotalPrice());
-                        
-                        // Update stock quantity
-                        stock.setQuantity(stock.getQuantity() + quantity);
-                        stockRepository.save(stock);
-                    }
-                }
-            }
-            
-            purchase.setPurchaseItems(purchaseItems);
-            purchase.setTotalAmount(totalAmount);
-            purchase.setStatus(Purchase.PurchaseStatus.COMPLETED);
-            
-            purchaseRepository.save(purchase);
-            redirectAttributes.addFlashAttribute("success", "Purchase added successfully. Purchase ID: " + purchaseId);
-            
-        } catch (Exception e) {
-            redirectAttributes.addFlashAttribute("error", "Error adding purchase: " + e.getMessage());
-        }
-        return "redirect:/shop-manager/purchases";
+        redirectAttributes.addFlashAttribute("warningMessage", "Use the purchase-order workflow so stock changes only after goods receiving.");
+        return "redirect:/purchasing/new";
     }
 }

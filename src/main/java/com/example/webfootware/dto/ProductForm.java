@@ -3,12 +3,19 @@ package com.example.webfootware.dto;
 import com.example.webfootware.entity.*;
 import jakarta.validation.constraints.*;
 import lombok.Data;
+import jakarta.validation.Valid;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 
 @Data
 public class ProductForm {
     private Long id;
+
+    @Valid
+    @Size(min = 1, message = "Add at least one product variant")
+    private List<ProductVariantForm> variants = new ArrayList<>();
 
     @NotBlank(message = "Product name is required")
     @Size(max = 150)
@@ -44,20 +51,12 @@ public class ProductForm {
     @NotNull(message = "Footwear type is required")
     private FootwearType footwearType;
 
-    @NotNull(message = "Cost price is required")
-    @DecimalMin(value = "0.01", message = "Cost price must be positive")
     private BigDecimal costPrice;
 
-    @NotNull(message = "Selling price is required")
-    @DecimalMin(value = "0.01", message = "Selling price must be positive")
     private BigDecimal sellingPrice;
 
-    @NotNull
-    @Min(value = 0, message = "Minimum stock level cannot be negative")
     private Integer minimumStockLevel = 0;
 
-    @NotNull
-    @Min(value = 0, message = "Reorder level cannot be negative")
     private Integer reorderLevel = 0;
 
     @Size(max = 150)

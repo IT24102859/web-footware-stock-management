@@ -11,6 +11,8 @@ import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import com.example.webfootware.entity.StockStatus;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 
 @Repository
 public interface StockRepository extends JpaRepository<Stock, Long> {
@@ -47,14 +49,30 @@ public interface StockRepository extends JpaRepository<Stock, Long> {
     boolean existsByBarcode(String barcode);
     boolean existsByProductId(Long productId);
     Optional<Stock> findByProductId(Long productId);
+    boolean existsByVariantId(Long variantId);
+    Optional<Stock> findByVariantId(Long variantId);
+    Optional<Stock> findByVariantIdAndLocationId(Long variantId,Long locationId);
+    boolean existsByVariantIdAndLocationId(Long variantId,Long locationId);
+    List<Stock> findByLocationId(Long locationId);
+    @Lock(LockModeType.PESSIMISTIC_WRITE) @Query("select s from Stock s join fetch s.variant where s.variant.id=:variantId and s.location.id=:locationId") Optional<Stock> findLocationStockForUpdate(@Param("variantId")Long variantId,@Param("locationId")Long locationId);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from Stock s left join fetch s.variant where s.id=:id")
+    Optional<Stock> findLockedById(@Param("id") Long id);
 
-    @Query("select s from Stock s join fetch s.product p join fetch p.category join fetch p.brand join fetch p.supplier where s.id = :id")
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from Stock s join fetch s.product p left join fetch s.variant where s.id=:id")
+    Optional<Stock> findByIdForUpdate(@Param("id") Long id);
+
+    @Query("select s from Stock s join fetch s.product p join fetch p.category join fetch p.brand join fetch p.supplier left join fetch s.variant where s.id = :id")
     Optional<Stock> findInventoryById(@Param("id") Long id);
 
-    @Query("select s from Stock s join s.product p where " +
+    @Query("select s from Stock s join s.product p left join s.variant v where " +
             "(:search is null or :search = '' or lower(p.productName) like lower(concat('%',:search,'%')) " +
-            "or lower(p.productCode) like lower(concat('%',:search,'%')) or lower(p.sku) like lower(concat('%',:search,'%')) " +
-            "or lower(coalesce(p.barcode,'')) like lower(concat('%',:search,'%'))) " +
+            "or lower(p.productCode) like lower(concat('%',:search,'%')) or lower(coalesce(v.sku,p.sku)) like lower(concat('%',:search,'%')) " +
+            "or lower(coalesce(v.barcode,p.barcode,'')) like lower(concat('%',:search,'%')) " +
+            "or lower(coalesce(v.variantCode,'')) like lower(concat('%',:search,'%')) " +
+            "or lower(coalesce(v.size,p.size,'')) like lower(concat('%',:search,'%')) " +
+            "or lower(coalesce(v.colour,p.colour,'')) like lower(concat('%',:search,'%'))) " +
             "and (:categoryId is null or p.category.id=:categoryId) and (:brandId is null or p.brand.id=:brandId) " +
             "and (:supplierId is null or p.supplier.id=:supplierId) and (:status is null or s.inventoryStatus=:status)")
     Page<Stock> searchInventory(@Param("search") String search, @Param("categoryId") Long categoryId,

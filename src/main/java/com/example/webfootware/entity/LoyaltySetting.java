@@ -1,0 +1,3 @@
+package com.example.webfootware.entity;
+import jakarta.persistence.*;import lombok.Getter;import lombok.Setter;import java.math.BigDecimal;
+@Entity @Table(name="loyalty_settings") @Getter @Setter public class LoyaltySetting {@Id private Long id=1L;@Column(nullable=false,precision=12,scale=2)private BigDecimal spendPerPoint=new BigDecimal("100.00");@Column(nullable=false)private Integer redemptionPoints=100;@Column(nullable=false,precision=12,scale=2)private BigDecimal redemptionValue=new BigDecimal("100.00");@Column(nullable=false)private boolean earningEnabled=true;@Column(nullable=false)private boolean redemptionEnabled=true;}

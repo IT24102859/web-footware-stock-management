@@ -5,13 +5,19 @@ import com.example.webfootware.entity.Sales;
 import com.example.webfootware.entity.SalesReturn;
 import com.example.webfootware.entity.Stock;
 import com.example.webfootware.entity.User;
+import com.example.webfootware.entity.PaymentStatus;
+import com.example.webfootware.entity.SaleStatus;
+import com.example.webfootware.entity.ReturnCondition;
+import com.example.webfootware.entity.RefundMethod;
 import com.example.webfootware.repository.PromotionRepository;
 import com.example.webfootware.repository.SalesRepository;
 import com.example.webfootware.repository.SalesReturnRepository;
 import com.example.webfootware.repository.StockRepository;
+import com.example.webfootware.repository.UserRepository;
 import com.example.webfootware.service.SalesService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,6 +32,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 @Controller
@@ -46,6 +53,8 @@ public class SalesAssistantController {
 
     @Autowired
     private SalesService salesService;
+    @Autowired
+    private UserRepository userRepository;
 
     @GetMapping("/dashboard")
     public String dashboard(Model model) {
@@ -78,9 +87,7 @@ public class SalesAssistantController {
 
     @GetMapping({"/sales/process", "/sales/new"})
     public String processSalesForm(Model model, @RequestParam(required = false) String search) {
-        List<Stock> availableStocks = (search != null && !search.isBlank())
-                ? stockRepository.searchByItemNameOrId(search)
-                : stockRepository.findAll();
+        List<Stock> availableStocks = saleableStocks(search);
         model.addAttribute("availableStocks", availableStocks);
         model.addAttribute("activePromotions", getActivePromotions());
         model.addAttribute("search", search);
@@ -89,27 +96,33 @@ public class SalesAssistantController {
     }
 
     @PostMapping("/sales/process")
+    @PreAuthorize("hasAuthority('SALE_CREATE')")
     public String processSales(@RequestParam String stockIds,
                                @RequestParam String quantities,
                                @RequestParam(required = false) Long promotionId,
                                @RequestParam(required = false, defaultValue = "0") BigDecimal discountAmount,
                                @RequestParam(required = false, defaultValue = "0") BigDecimal taxAmount,
                                @RequestParam(required = false, defaultValue = "CASH") Sales.PaymentMethod paymentMethod,
+                               @RequestParam(required = false) String paymentReference,
+                               @RequestParam(required = false) BigDecimal amountReceived,
+                               @RequestParam(required = false) Long customerId,
                                @RequestParam(required = false) String customerName,
                                @RequestParam(required = false) String customerPhone,
                                @RequestParam(required = false) String customerEmail,
                                Authentication authentication,
                                RedirectAttributes redirectAttributes) {
         try {
-            User salesAssistant = (User) authentication.getPrincipal();
+            User salesAssistant = currentUser(authentication);
 
             Sales sales = salesService.createSale(
                     stockIds,
                     quantities,
                     promotionId,
-                    discountAmount,
                     taxAmount,
                     paymentMethod,
+                    paymentReference,
+                    amountReceived,
+                    customerId,
                     customerName,
                     customerPhone,
                     customerEmail,
@@ -125,16 +138,31 @@ public class SalesAssistantController {
     }
 
     @GetMapping("/sales/history")
-    public String salesHistory(Model model, @RequestParam(required = false) String search) {
+    public String salesHistory(Model model, @RequestParam(required = false) String search,
+                               @RequestParam(required = false) Sales.PaymentMethod paymentMethod,
+                               @RequestParam(required = false) PaymentStatus paymentStatus,
+                               @RequestParam(required = false) SaleStatus saleStatus,
+                               @RequestParam(required = false) LocalDate fromDate,
+                               @RequestParam(required = false) LocalDate toDate) {
+        if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) throw new IllegalArgumentException("Start date cannot be after end date");
         List<Sales> salesList = (search != null && !search.isBlank())
                 ? salesRepository.searchSalesWithDetails(search)
                 : salesRepository.findAllWithDetailsOrderBySaleDateDesc();
+        salesList = salesList.stream().filter(s -> paymentMethod == null || s.getPaymentMethod() == paymentMethod)
+                .filter(s -> paymentStatus == null || s.getPaymentStatus() == paymentStatus)
+                .filter(s -> saleStatus == null || s.getSaleStatus() == saleStatus)
+                .filter(s -> fromDate == null || !s.getSaleDate().toLocalDate().isBefore(fromDate))
+                .filter(s -> toDate == null || !s.getSaleDate().toLocalDate().isAfter(toDate)).toList();
         model.addAttribute("salesList", salesList);
         model.addAttribute("search", search);
+        model.addAttribute("paymentMethod", paymentMethod); model.addAttribute("paymentStatus", paymentStatus);
+        model.addAttribute("saleStatus", saleStatus); model.addAttribute("fromDate", fromDate); model.addAttribute("toDate", toDate);
+        model.addAttribute("paymentMethods", Sales.PaymentMethod.values()); model.addAttribute("paymentStatuses", PaymentStatus.values());
+        model.addAttribute("saleStatuses", SaleStatus.values());
         return "sales-assistant/sales-history";
     }
 
-    @GetMapping("/sales/invoice/{invoiceId}")
+    @GetMapping({"/sales/invoice/{invoiceId}", "/sales/{invoiceId}", "/sales/{invoiceId}/receipt"})
     public String viewInvoice(@PathVariable String invoiceId, Model model, RedirectAttributes redirectAttributes) {
         Sales sales = salesRepository.findByInvoiceIdWithDetails(invoiceId)
                 .orElseGet(() -> salesRepository.findByInvoiceId(invoiceId).orElse(null));
@@ -157,19 +185,25 @@ public class SalesAssistantController {
         model.addAttribute("invoiceId", invoiceId);
         model.addAttribute("sales", sales);
         model.addAttribute("returns", salesReturnRepository.findAllWithDetails());
+        model.addAttribute("returnConditions", ReturnCondition.values());
+        model.addAttribute("refundMethods", RefundMethod.values());
         return "sales-assistant/return-sales";
     }
 
     @PostMapping("/sales/returns")
+    @PreAuthorize("hasAnyAuthority('SALE_RETURN','SALE_REFUND')")
     public String processReturn(@RequestParam String invoiceId,
                                 @RequestParam Long salesItemId,
                                 @RequestParam Integer quantity,
                                 @RequestParam(required = false) String reason,
+                                @RequestParam(required = false, defaultValue = "RESTOCKABLE") ReturnCondition condition,
+                                @RequestParam(required = false, defaultValue = "CASH") RefundMethod refundMethod,
+                                @RequestParam(required = false) String refundReference,
                                 Authentication authentication,
                                 RedirectAttributes redirectAttributes) {
         try {
-            User user = (User) authentication.getPrincipal();
-            SalesReturn salesReturn = salesService.returnSaleItem(invoiceId, salesItemId, quantity, reason, user);
+            User user = currentUser(authentication);
+            SalesReturn salesReturn = salesService.returnSaleItem(invoiceId, salesItemId, quantity, reason, condition, refundMethod, refundReference, user);
             redirectAttributes.addFlashAttribute("success", "Return processed successfully. Return ID: " + salesReturn.getReturnId());
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("error", "Error processing return: " + e.getMessage());
@@ -183,16 +217,15 @@ public class SalesAssistantController {
         List<Stock> stocks = (search != null && !search.isBlank())
                 ? stockRepository.searchByItemNameOrId(search)
                 : stockRepository.findAll();
-        return stocks.stream().map(stock -> Map.<String, Object>of(
-                "id", stock.getId(),
-                "productId", stock.getItemId(),
-                "barcode", stock.getItemId(),
-                "name", stock.getItemName(),
-                "category", stock.getType().name(),
-                "price", stock.getPrice(),
-                "quantity", stock.getQuantity(),
-                "status", stock.getQuantity() == 0 ? "Out of Stock" : stock.isLowStock() ? "Low Stock" : "In Stock"
-        )).toList();
+        return stocks.stream().filter(s -> s.getProduct() != null && !s.getProduct().isDeleted()
+                && s.getProduct().getStatus() == com.example.webfootware.entity.ProductStatus.ACTIVE
+                && (s.getVariant() == null || s.getVariant().getStatus() == com.example.webfootware.entity.ProductStatus.ACTIVE))
+                .map(stock -> { Map<String,Object> item=new LinkedHashMap<>(); item.put("id",stock.getId());
+                    item.put("productId",stock.getProduct().getProductCode()); item.put("productCode",stock.getProduct().getProductCode());
+                    item.put("sku",stock.getSku()); item.put("barcode",stock.getBarcode()); item.put("name",stock.getItemName());
+                    item.put("size",stock.getSize()); item.put("colour",stock.getColour()); item.put("imagePath",stock.getImagePath());
+                    item.put("category",stock.getProduct().getCategory().getCategoryName()); item.put("price",stock.getEffectiveSellingPrice());
+                    item.put("quantity",stock.getAvailableQuantity()); item.put("status",stock.isOutOfStock()?"Out of Stock":stock.isLowStock()?"Low Stock":"In Stock");return item;}).toList();
     }
 
     @GetMapping("/sales/api/invoices")
@@ -252,5 +285,19 @@ public class SalesAssistantController {
 
     private Long defaultLong(Long value) {
         return value == null ? 0L : value;
+    }
+
+    private User currentUser(Authentication authentication) {
+        if (authentication == null) throw new IllegalArgumentException("Authenticated user is required");
+        return userRepository.findByUsername(authentication.getName())
+                .orElseThrow(() -> new IllegalArgumentException("Authenticated user not found"));
+    }
+
+    private List<Stock> saleableStocks(String search) {
+        List<Stock> source = search != null && !search.isBlank() ? stockRepository.searchByItemNameOrId(search) : stockRepository.findAll();
+        return source.stream().filter(s -> s.getProduct() != null && !s.getProduct().isDeleted()
+                && s.getProduct().getStatus() == com.example.webfootware.entity.ProductStatus.ACTIVE
+                && (s.getVariant() == null || s.getVariant().getStatus() == com.example.webfootware.entity.ProductStatus.ACTIVE))
+                .toList();
     }
 }

@@ -8,9 +8,13 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface SalesReturnRepository extends JpaRepository<SalesReturn, Long> {
+    Optional<SalesReturn> findTopByReturnIdStartingWithOrderByReturnIdDesc(String prefix);
+    @Query("select coalesce(sum(r.quantity),0) from SalesReturn r where r.salesItem.id=:salesItemId")
+    long returnedQuantity(@Param("salesItemId") Long salesItemId);
     List<SalesReturn> findBySalesInvoiceIdContainingIgnoreCase(String invoiceId);
 
     @Query("SELECT r FROM SalesReturn r JOIN FETCH r.sales JOIN FETCH r.salesItem JOIN FETCH r.stock JOIN FETCH r.processedBy ORDER BY r.returnDate DESC")

@@ -348,13 +348,13 @@
             const items = document.querySelectorAll('.item-row');
             
             if (!supplier.value) {
-                alert('Please select a supplier.');
+                window.appFeedback.error('Please select a supplier.');
                 e.preventDefault();
                 return;
             }
             
             if (items.length === 0) {
-                alert('Please add at least one item to the purchase order.');
+                window.appFeedback.error('Please add at least one item to the purchase order.');
                 e.preventDefault();
                 return;
             }
@@ -372,7 +372,7 @@
             });
             
             if (!hasValidItem) {
-                alert('Please fill in all required fields for at least one item.');
+                window.appFeedback.error('Please fill in all required fields for at least one item.');
                 e.preventDefault();
                 return;
             }

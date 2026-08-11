@@ -1,6 +1,7 @@
 package com.example.webfootware.controller;
 
 import com.example.webfootware.dto.ProductForm;
+import com.example.webfootware.dto.ProductVariantForm;
 import com.example.webfootware.entity.*;
 import com.example.webfootware.repository.*;
 import com.example.webfootware.service.ProductService;
@@ -24,13 +25,15 @@ public class ProductController {
     private final CategoryRepository categories;
     private final BrandRepository brands;
     private final SupplierRepository suppliers;
+    private final StockRepository stocks;
 
     public ProductController(ProductService service, CategoryRepository categories,
-                             BrandRepository brands, SupplierRepository suppliers) {
+                             BrandRepository brands, SupplierRepository suppliers, StockRepository stocks) {
         this.service = service;
         this.categories = categories;
         this.brands = brands;
         this.suppliers = suppliers;
+        this.stocks = stocks;
     }
 
     @GetMapping
@@ -64,6 +67,7 @@ public class ProductController {
         model.addAttribute("genders", Gender.values());
         model.addAttribute("types", FootwearType.values());
         model.addAttribute("statuses", ProductStatus.values());
+        model.addAttribute("sizeSystems", SizeSystem.values());
         model.addAttribute("search", search);
         model.addAttribute("categoryId", categoryId);
         model.addAttribute("brandId", brandId);
@@ -79,7 +83,9 @@ public class ProductController {
 
     @GetMapping("/add")
     public String add(Model model, Authentication auth) {
-        model.addAttribute("productForm", new ProductForm());
+        ProductForm form = new ProductForm();
+        form.getVariants().add(new ProductVariantForm());
+        model.addAttribute("productForm", form);
         addFormOptions(model, null);
         addPermissions(model, auth);
         return "product/add";
@@ -103,7 +109,11 @@ public class ProductController {
     @GetMapping("/{id}")
     public String details(@PathVariable Long id, Model model, Authentication auth, RedirectAttributes redirect) {
         try {
-            model.addAttribute("product", service.get(id));
+            Product product = service.get(id);
+            model.addAttribute("product", product);
+            Map<Long, Stock> variantStocks = new HashMap<>();
+            product.getVariants().forEach(v -> stocks.findByVariantId(v.getId()).ifPresent(s -> variantStocks.put(v.getId(), s)));
+            model.addAttribute("variantStocks", variantStocks);
             addPermissions(model, auth);
             return "product/details";
         } catch (IllegalArgumentException ex) {
@@ -193,6 +203,7 @@ public class ProductController {
         model.addAttribute("genders", Gender.values());
         model.addAttribute("types", FootwearType.values());
         model.addAttribute("statuses", ProductStatus.values());
+        model.addAttribute("sizeSystems", SizeSystem.values());
     }
 
     private <T> void addIfMissing(List<T> list, T value) {

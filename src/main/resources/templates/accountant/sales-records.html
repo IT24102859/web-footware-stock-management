@@ -267,7 +267,7 @@
         function exportToCSV() {
             const table = document.querySelector('table');
             if (!table) {
-                alert('No data to export');
+                window.appFeedback.warning('No data is available to export.');
                 return;
             }
             
@@ -302,7 +302,7 @@
 
         function viewSaleDetails(invoiceId) {
             // This would show detailed sale information
-            alert('Sale details for invoice: ' + invoiceId);
+            window.appFeedback.info('Sale details for invoice: ' + invoiceId);
         }
 
         // Auto-hide alerts after 5 seconds

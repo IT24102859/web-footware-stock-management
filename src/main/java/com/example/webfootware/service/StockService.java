@@ -3,6 +3,7 @@ package com.example.webfootware.service;
 import com.example.webfootware.entity.Stock;
 import com.example.webfootware.repository.StockRepository;
 import com.example.webfootware.repository.ProductRepository;
+import com.example.webfootware.repository.ProductVariantRepository;
 import com.example.webfootware.dto.*;
 import com.example.webfootware.entity.*;
 import org.springframework.data.domain.*;
@@ -22,6 +23,8 @@ public class StockService {
     private StockRepository stockRepository;
     @Autowired
     private ProductRepository productRepository;
+    @Autowired
+    private ProductVariantRepository variantRepository;
 
     @Transactional(readOnly = true)
     public Page<Stock> searchInventory(String search, Long categoryId, Long brandId, Long supplierId,
@@ -36,26 +39,33 @@ public class StockService {
     }
 
     @Transactional(readOnly = true)
-    public List<Product> productsWithoutStock() {
-        return productRepository.findAll(Sort.by("productName")).stream()
-                .filter(p -> !p.isDeleted() && p.getStatus() == ProductStatus.ACTIVE)
-                .filter(p -> !stockRepository.existsByProductId(p.getId())).toList();
+    public List<ProductVariant> variantsWithoutStock() {
+        return variantRepository.findByProductStatusAndStatusOrderByProductProductNameAscSizeAscColourAsc(
+                        ProductStatus.ACTIVE, ProductStatus.ACTIVE).stream()
+                .filter(v -> !v.getProduct().isDeleted())
+                .filter(v -> !stockRepository.existsByVariantId(v.getId())).toList();
     }
 
     @Transactional
     public Stock createInitial(InitialStockForm form, User user) {
-        Product product = eligibleProduct(form.getProductId());
-        if (stockRepository.existsByProductId(product.getId())) {
-            throw new IllegalArgumentException("This product already has a stock record");
+        ProductVariant variant = variantRepository.findDetailedById(form.getVariantId())
+                .orElseThrow(() -> new IllegalArgumentException("Product variant not found"));
+        Product product = eligibleProduct(variant.getProduct().getId());
+        if (variant.getStatus() != ProductStatus.ACTIVE) {
+            throw new IllegalArgumentException("Stock can be created only for an active variant");
+        }
+        if (stockRepository.existsByVariantId(variant.getId())) {
+            throw new IllegalArgumentException("This product variant already has a stock record");
         }
         Stock stock = new Stock();
         stock.setProduct(product);
-        mirrorProduct(stock, product);
+        stock.setVariant(variant);
+        mirrorVariant(stock, variant);
         stock.setAvailableQuantity(form.getAvailableQuantity());
         stock.setReservedQuantity(form.getReservedQuantity());
         stock.setDamagedQuantity(form.getDamagedQuantity());
-        stock.setMinimumStockLevel(product.getMinimumStockLevel());
-        stock.setReorderLevel(product.getReorderLevel());
+        stock.setMinimumStockLevel(variant.getMinimumStockLevel());
+        stock.setReorderLevel(variant.getReorderLevel());
         stock.setStorageLocation(product.getStorageLocation());
         stock.setCreatedAt(LocalDateTime.now());
         return saveMovement(stock, StockMovementType.INITIAL, form.getReason(), user);
@@ -119,6 +129,9 @@ public class StockService {
     private Stock mutableStock(Long id) {
         Stock stock = getInventory(id);
         eligibleProduct(stock.getProduct().getId());
+        if (stock.getVariant() != null && stock.getVariant().getStatus() != ProductStatus.ACTIVE) {
+            throw new IllegalArgumentException("Stock changes are allowed only for active variants");
+        }
         if (stock.getAvailableQuantity() == null) stock.setAvailableQuantity(stock.getQuantity() == null ? 0 : stock.getQuantity());
         if (stock.getDamagedQuantity() == null) stock.setDamagedQuantity(0);
         return stock;
@@ -153,21 +166,23 @@ public class StockService {
         return stockRepository.save(stock);
     }
 
-    private void mirrorProduct(Stock stock, Product product) {
-        stock.setItemId(product.getProductCode());
-        stock.setSku(product.getSku());
-        stock.setBarcode(product.getBarcode());
+    private void mirrorVariant(Stock stock, ProductVariant variant) {
+        Product product = variant.getProduct();
+        stock.setItemId(variant.getVariantCode() == null ? product.getProductCode() + "-V" + variant.getId() : variant.getVariantCode());
+        stock.setSku(variant.getSku());
+        stock.setBarcode(variant.getBarcode());
         stock.setItemName(product.getProductName());
         stock.setProductDescription(product.getDescription());
         stock.setType(mapType(product.getFootwearType()));
         stock.setGender(product.getGender() == com.example.webfootware.entity.Gender.WOMEN ? Stock.Gender.WOMEN : Stock.Gender.MEN);
         stock.setQuantity(0);
-        stock.setPrice(product.getSellingPrice());
-        stock.setSellingPrice(product.getSellingPrice());
-        stock.setCostPrice(product.getCostPrice());
+        stock.setPrice(variant.getSellingPrice());
+        stock.setSellingPrice(variant.getSellingPrice());
+        stock.setCostPrice(variant.getCostPrice());
         stock.setBrand(product.getBrand().getBrandName());
-        stock.setSize(product.getSize());
-        stock.setColour(product.getColour());
+        stock.setSize(variant.getDisplaySize());
+        stock.setColour(variant.getColour());
+        stock.setStorageLocation(variant.getStorageLocation() == null ? product.getStorageLocation() : variant.getStorageLocation());
         stock.setSupplier(product.getSupplier());
         stock.setImagePath(product.getImagePath());
         stock.setProductStatus(Stock.ProductStatus.ACTIVE);

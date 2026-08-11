@@ -19,7 +19,7 @@
         <section class="dashboard-hero" aria-labelledby="dashboardGreeting">
             <div class="hero-copy">
                 <span class="hero-eyebrow"><i class="fas fa-sparkles"></i> Store overview</span>
-                <h1 id="dashboardGreeting">Good <span data-daypart>morning</span>, <span th:text="${layoutUser != null ? layoutUser.firstName : 'there'}">there</span>!</h1>
+                <h1 id="dashboardGreeting">Good <span data-daypart>morning</span>, <span th:text="'Dilshan'">Dilshan</span>!</h1>
                 <p>Here is what is happening across your footwear workspace today.</p>
                 <div class="hero-meta"><span><i class="far fa-calendar"></i> <time data-current-date></time></span><span class="hero-role" th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(layoutRole,'_',' ')))}">Team member</span></div>
                 <a class="btn btn-lime" th:href="${layoutRole == 'MARKETING_EXECUTIVE' ? '/management/promotions' : (layoutRole == 'SALES_ASSISTANT' ? '/sales-assistant/sales/process' : '/management/stocks')}"><span th:text="${layoutRole == 'SALES_ASSISTANT' ? 'Start a sale' : (layoutRole == 'MARKETING_EXECUTIVE' ? 'View promotions' : 'View overview')}">View overview</span><i class="fas fa-arrow-right"></i></a>

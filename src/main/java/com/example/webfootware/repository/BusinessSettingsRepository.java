@@ -1,0 +1,1 @@
+package com.example.webfootware.repository;import com.example.webfootware.entity.BusinessSettings;import org.springframework.data.jpa.repository.JpaRepository;public interface BusinessSettingsRepository extends JpaRepository<BusinessSettings,Long>{}

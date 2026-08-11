@@ -261,7 +261,7 @@
         function exportToCSV() {
             const table = document.querySelector('table');
             if (!table) {
-                alert('No data to export');
+                window.appFeedback.warning('No data is available to export.');
                 return;
             }
             

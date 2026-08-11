@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="fields">
+    <section class="form-panel variant-section">
+        <div class="section-heading"><div><h2>Product information</h2><p>Information shared by every size and colour.</p></div></div>
+        <div class="form-grid">
+            <label class="field span-2"><span>Product name *</span><input th:field="*{productName}" required><small class="field-error" th:errors="*{productName}"></small></label>
+            <label class="field"><span>Category *</span><select th:field="*{categoryId}"><option value="">Select category</option><option th:each="c:${categories}" th:value="${c.id}" th:text="${c.categoryName}"></option></select><small class="field-error" th:errors="*{categoryId}"></small></label>
+            <label class="field"><span>Brand *</span><select th:field="*{brandId}"><option value="">Select brand</option><option th:each="b:${brands}" th:value="${b.id}" th:text="${b.brandName}"></option></select><small class="field-error" th:errors="*{brandId}"></small></label>
+            <label class="field"><span>Default supplier *</span><select th:field="*{supplierId}"><option value="">Select supplier</option><option th:each="s:${suppliers}" th:value="${s.id}" th:text="${s.businessName}"></option></select><small class="field-error" th:errors="*{supplierId}"></small></label>
+            <label class="field"><span>Gender *</span><select th:field="*{gender}"><option value="">Select gender</option><option th:each="g:${genders}" th:value="${g}" th:text="${#strings.replace(g,'_',' ')}"></option></select><small class="field-error" th:errors="*{gender}"></small></label>
+            <label class="field"><span>Footwear type *</span><select th:field="*{footwearType}"><option value="">Select type</option><option th:each="t:${types}" th:value="${t}" th:text="${#strings.replace(t,'_',' ')}"></option></select><small class="field-error" th:errors="*{footwearType}"></small></label>
+            <label class="field"><span>Product status</span><select th:field="*{status}"><option th:each="s:${statuses}" th:value="${s}" th:text="${s}"></option></select></label>
+            <label class="field"><span>Default storage location</span><input th:field="*{storageLocation}" maxlength="150"></label>
+            <label class="field"><span>Base product image</span><input type="file" name="image" accept="image/png,image/jpeg,image/webp,image/gif"><small>PNG, JPG, WEBP or GIF, maximum 5 MB.</small></label>
+            <label class="field span-2"><span>Description</span><textarea rows="3" th:field="*{description}" maxlength="1500"></textarea></label>
+        </div>
+    </section>
+
+    <section class="form-panel variant-section">
+        <div class="section-heading">
+            <div><h2>Footwear variants</h2><p>Each row is an independently priced and stocked sellable item.</p></div>
+            <button class="btn btn-secondary" id="addVariant" type="button"><i class="fas fa-plus"></i> Add variant</button>
+        </div>
+
+        <div class="variant-generator" aria-labelledby="variantGeneratorTitle">
+            <div><strong id="variantGeneratorTitle">Bulk-generate sizes</strong><small>Create one variant row for each size, then review pricing and identifiers.</small></div>
+            <label><span>System</span><select id="bulkSizeSystem"><option th:each="system:${sizeSystems}" th:value="${system}" th:text="${system}"></option></select></label>
+            <label><span>Sizes</span><input id="bulkSizes" placeholder="40, 41, 42, 43" inputmode="decimal"></label>
+            <label><span>Colour</span><input id="bulkColour" placeholder="Black" maxlength="80"></label>
+            <button class="btn btn-primary" id="generateVariants" type="button"><i class="fas fa-wand-magic-sparkles"></i> Generate</button>
+        </div>
+
+        <div class="variant-table-wrap">
+            <table class="variant-table">
+                <thead><tr><th>Code</th><th>System *</th><th>Size *</th><th>Colour *</th><th>SKU</th><th>Barcode</th><th>Cost *</th><th>Selling *</th><th>Minimum</th><th>Reorder</th><th>Location</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody id="variantRows">
+                <tr class="variant-row" th:each="v,stat:*{variants}">
+                    <td><input type="hidden" th:field="*{variants[__${stat.index}__].id}"><input type="hidden" th:field="*{variants[__${stat.index}__].variantCode}"><span class="variant-code" th:text="${v.variantCode?:'Generated'}">Generated</span></td>
+                    <td><select th:field="*{variants[__${stat.index}__].sizeSystem}" required><option th:each="system:${sizeSystems}" th:value="${system}" th:text="${system}"></option></select><small class="field-error" th:errors="*{variants[__${stat.index}__].sizeSystem}"></small></td>
+                    <td><input type="number" min="0.01" max="999" step="0.5" th:field="*{variants[__${stat.index}__].sizeValue}" required><small class="field-error" th:errors="*{variants[__${stat.index}__].sizeValue}"></small></td>
+                    <td><input th:field="*{variants[__${stat.index}__].colour}" maxlength="80" required><small class="field-error" th:errors="*{variants[__${stat.index}__].colour}"></small></td>
+                    <td><input th:field="*{variants[__${stat.index}__].sku}" maxlength="80" placeholder="Auto-generated"><small class="field-error" th:errors="*{variants[__${stat.index}__].sku}"></small></td>
+                    <td><input th:field="*{variants[__${stat.index}__].barcode}" maxlength="100" pattern="[A-Za-z0-9-]{4,100}"><small class="field-error" th:errors="*{variants[__${stat.index}__].barcode}"></small></td>
+                    <td><input type="number" min="0.01" step="0.01" th:field="*{variants[__${stat.index}__].costPrice}" required><small class="field-error" th:errors="*{variants[__${stat.index}__].costPrice}"></small></td>
+                    <td><input type="number" min="0.01" step="0.01" th:field="*{variants[__${stat.index}__].sellingPrice}" required><small class="field-error" th:errors="*{variants[__${stat.index}__].sellingPrice}"></small></td>
+                    <td><input type="number" min="0" th:field="*{variants[__${stat.index}__].minimumStockLevel}" required></td>
+                    <td><input type="number" min="0" th:field="*{variants[__${stat.index}__].reorderLevel}" required></td>
+                    <td><input th:field="*{variants[__${stat.index}__].storageLocation}" maxlength="150" placeholder="Uses product default"></td>
+                    <td><select th:field="*{variants[__${stat.index}__].status}"><option th:each="s:${statuses}" th:value="${s}" th:text="${s}"></option></select></td>
+                    <td><div class="variant-row-actions"><button class="variant-duplicate" type="button" title="Duplicate variant" aria-label="Duplicate variant"><i class="fas fa-copy"></i></button><button class="variant-remove" type="button" title="Remove new variant" aria-label="Remove variant" th:disabled="${v.id != null}"><i class="fas fa-trash"></i></button></div></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <small class="field-error" th:errors="*{variants}"></small>
+    </section>
+
+    <template id="variantTemplate">
+        <tr class="variant-row">
+            <td><span class="variant-code">Generated</span></td>
+            <td><select name="variants[__INDEX__].sizeSystem" required><option value="EU">EU</option><option value="UK">UK</option><option value="US">US</option><option value="OTHER">OTHER</option></select></td>
+            <td><input type="number" min="0.01" max="999" step="0.5" name="variants[__INDEX__].sizeValue" required></td>
+            <td><input name="variants[__INDEX__].colour" maxlength="80" required></td>
+            <td><input name="variants[__INDEX__].sku" maxlength="80" placeholder="Auto-generated"></td>
+            <td><input name="variants[__INDEX__].barcode" maxlength="100" pattern="[A-Za-z0-9-]{4,100}"></td>
+            <td><input type="number" min="0.01" step="0.01" name="variants[__INDEX__].costPrice" required></td>
+            <td><input type="number" min="0.01" step="0.01" name="variants[__INDEX__].sellingPrice" required></td>
+            <td><input type="number" min="0" name="variants[__INDEX__].minimumStockLevel" value="0" required></td>
+            <td><input type="number" min="0" name="variants[__INDEX__].reorderLevel" value="0" required></td>
+            <td><input name="variants[__INDEX__].storageLocation" maxlength="150" placeholder="Uses product default"></td>
+            <td><select name="variants[__INDEX__].status"><option value="ACTIVE">ACTIVE</option><option value="INACTIVE">INACTIVE</option><option value="DISCONTINUED">DISCONTINUED</option></select></td>
+            <td><div class="variant-row-actions"><button class="variant-duplicate" type="button" title="Duplicate variant" aria-label="Duplicate variant"><i class="fas fa-copy"></i></button><button class="variant-remove" type="button" title="Remove variant" aria-label="Remove variant"><i class="fas fa-trash"></i></button></div></td>
+        </tr>
+    </template>
+</div>
+</body>
+</html>

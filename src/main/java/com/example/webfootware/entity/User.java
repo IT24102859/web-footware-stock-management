@@ -10,7 +10,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 
 import java.time.LocalDateTime;
 import java.util.Collection;
-import java.util.Collections;
+import java.util.LinkedHashSet;
 
 @Entity
 @Table(name = "users")
@@ -62,9 +62,17 @@ public class User implements UserDetails {
     @Column
     private LocalDateTime lastLogin;
 
+    @Column(nullable=false) private int failedLoginAttempts;
+    @Column private LocalDateTime lockedUntil;
+    @ManyToOne(fetch=FetchType.EAGER)@JoinColumn(name="primary_location_id")private StoreLocation primaryLocation;
+    @ManyToMany(fetch=FetchType.EAGER)@JoinTable(name="user_allowed_locations",joinColumns=@JoinColumn(name="user_id"),inverseJoinColumns=@JoinColumn(name="location_id"))private java.util.Set<StoreLocation> allowedLocations=new java.util.LinkedHashSet<>();
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + role.getName().toUpperCase()));
+        var authorities = new LinkedHashSet<GrantedAuthority>();
+        authorities.add(new SimpleGrantedAuthority("ROLE_" + role.getName().toUpperCase()));
+        role.getPermissions().forEach(permission -> authorities.add(new SimpleGrantedAuthority(permission.getName())));
+        return authorities;
     }
 
     @Override
@@ -74,7 +82,7 @@ public class User implements UserDetails {
 
     @Override
     public boolean isAccountNonLocked() {
-        return accountNonLocked;
+        return accountNonLocked && (lockedUntil == null || lockedUntil.isBefore(LocalDateTime.now()));
     }
 
     @Override

@@ -3,8 +3,8 @@
 <body>
 <aside th:fragment="sidebar(activePage)" class="app-sidebar" id="appSidebar" aria-label="Primary navigation">
     <div class="sidebar-brand">
-        <span class="brand-mark"><i class="fas fa-shoe-prints"></i></span>
-        <span class="brand-copy"><strong>Footwear Stock</strong><small>Stock Management</small></span>
+        <span class="brand-mark"><img th:if="${businessSettings.logoPath}" th:src="${businessSettings.logoPath}" alt="" style="width:100%;height:100%;object-fit:contain"><i th:unless="${businessSettings.logoPath}" class="fas fa-shoe-prints"></i></span>
+        <span class="brand-copy"><strong th:text="${businessSettings.businessName}">Footwear Stock</strong><small>Retail Management</small></span>
         <button type="button" class="sidebar-collapse-btn" data-sidebar-collapse aria-label="Collapse sidebar" title="Collapse sidebar"><i class="fas fa-angles-left"></i></button>
     </div>
     <nav class="sidebar-nav">
@@ -22,12 +22,13 @@
 
         <th:block th:if="${layoutRole == 'SHOP_MANAGER'}">
             <p class="nav-section-label">Purchasing</p>
-            <a class="app-nav-link" th:href="@{/shop-manager/purchases}" title="Purchase Orders"><i class="fas fa-file-invoice"></i><span>Purchase Orders</span></a>
+            <a class="app-nav-link" th:href="@{/purchasing}" title="Purchase Orders"><i class="fas fa-file-invoice"></i><span>Purchase Orders</span></a>
         </th:block>
 
         <th:block th:if="${layoutRole == 'SALES_ASSISTANT'}">
             <p class="nav-section-label">Sales</p>
             <a class="app-nav-link" th:href="@{/sales-assistant/sales/process}" title="Sales / POS"><i class="fas fa-cash-register"></i><span>Sales / POS</span></a>
+            <a class="app-nav-link" th:href="@{/customers}" title="Customers"><i class="fas fa-users"></i><span>Customers</span></a>
             <a class="app-nav-link" th:href="@{/sales-assistant/sales/returns}" title="Sales Returns"><i class="fas fa-rotate-left"></i><span>Sales Returns</span></a>
         </th:block>
 
@@ -40,8 +41,9 @@
         <th:block th:if="${layoutRole == 'IT_TECHNICIAN'}">
             <p class="nav-section-label">System</p>
             <a class="app-nav-link" th:href="@{/it-technician/users}" title="Users"><i class="fas fa-users"></i><span>Users</span></a>
-            <a class="app-nav-link" th:href="@{/it-technician/roles}" title="Roles"><i class="fas fa-user-shield"></i><span>Roles</span></a>
-            <a class="app-nav-link disabled-link" href="#" aria-disabled="true" title="Settings"><i class="fas fa-gear"></i><span>Settings</span></a>
+             <a class="app-nav-link" th:href="@{/it-technician/roles}" title="Roles"><i class="fas fa-user-shield"></i><span>Roles</span></a>
+             <a class="app-nav-link" th:classappend="${activePage == 'audit' ? ' active' : ''}" th:href="@{/audit-logs}" title="Audit Logs"><i class="fas fa-shield-halved"></i><span>Audit Logs</span></a>
+             <a class="app-nav-link" th:classappend="${activePage == 'settings' ? ' active' : ''}" th:href="@{/settings}" title="Settings"><i class="fas fa-gear"></i><span>Settings</span></a>
         </th:block>
     </nav>
     <div class="sidebar-help">
@@ -54,6 +56,17 @@
 </aside>
 
 <header th:fragment="topbar(pageTitle, breadcrumb)" class="app-topbar">
+    <script th:src="@{/js/feedback-system.js}" data-feedback-system defer></script>
+    <div class="feedback-bridge" hidden aria-hidden="true">
+        <span th:if="${success}" data-feedback-message data-feedback-type="success" th:text="${success}"></span>
+        <span th:if="${successMessage}" data-feedback-message data-feedback-type="success" th:text="${successMessage}"></span>
+        <span th:if="${error}" data-feedback-message data-feedback-type="error" th:text="${error}"></span>
+        <span th:if="${errorMessage}" data-feedback-message data-feedback-type="error" th:text="${errorMessage}"></span>
+        <span th:if="${warning}" data-feedback-message data-feedback-type="warning" th:text="${warning}"></span>
+        <span th:if="${warningMessage}" data-feedback-message data-feedback-type="warning" th:text="${warningMessage}"></span>
+        <span th:if="${info}" data-feedback-message data-feedback-type="info" th:text="${info}"></span>
+        <span th:if="${infoMessage}" data-feedback-message data-feedback-type="info" th:text="${infoMessage}"></span>
+    </div>
     <div class="topbar-leading">
         <button type="button" class="icon-btn mobile-menu-btn" data-mobile-menu aria-label="Open navigation"><i class="fas fa-bars"></i></button>
         <div><p class="topbar-breadcrumb"><span>Workspace</span><i class="fas fa-chevron-right"></i><span th:text="${breadcrumb}">Overview</span></p><h2 th:text="${pageTitle}">Dashboard</h2></div>
@@ -72,6 +85,8 @@
 <div th:fragment="toasts" class="toast-stack" aria-live="polite" aria-atomic="true">
     <div th:if="${success}" class="app-toast toast-success" role="status" data-auto-dismiss><span class="toast-icon"><i class="fas fa-check"></i></span><div><strong>Success</strong><p th:text="${success}"></p></div><button type="button" data-toast-close aria-label="Close"><i class="fas fa-xmark"></i></button></div>
     <div th:if="${error}" class="app-toast toast-error" role="alert" data-auto-dismiss><span class="toast-icon"><i class="fas fa-exclamation"></i></span><div><strong>Something went wrong</strong><p th:text="${error}"></p></div><button type="button" data-toast-close aria-label="Close"><i class="fas fa-xmark"></i></button></div>
+    <div th:if="${warning}" class="app-toast toast-warning" role="status" data-auto-dismiss><span class="toast-icon"><i class="fas fa-triangle-exclamation"></i></span><div><strong>Attention</strong><p th:text="${warning}"></p></div><button type="button" data-toast-close aria-label="Close"><i class="fas fa-xmark"></i></button></div>
+    <div th:if="${info}" class="app-toast toast-info" role="status" data-auto-dismiss><span class="toast-icon"><i class="fas fa-circle-info"></i></span><div><strong>Information</strong><p th:text="${info}"></p></div><button type="button" data-toast-close aria-label="Close"><i class="fas fa-xmark"></i></button></div>
 </div>
 
 <div th:fragment="confirmModal" class="modal fade" id="confirmActionModal" tabindex="-1" aria-labelledby="confirmActionTitle" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content app-modal"><div class="modal-body"><span class="modal-danger-icon"><i class="fas fa-triangle-exclamation"></i></span><h3 id="confirmActionTitle">Confirm action</h3><p data-confirm-message>This action cannot be undone.</p><div class="modal-actions"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-danger" data-confirm-submit>Confirm</button></div></div></div></div></div>

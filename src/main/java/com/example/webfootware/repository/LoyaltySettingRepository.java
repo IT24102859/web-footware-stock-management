@@ -1,0 +1,1 @@
+package com.example.webfootware.repository;import com.example.webfootware.entity.LoyaltySetting;import org.springframework.data.jpa.repository.JpaRepository;public interface LoyaltySettingRepository extends JpaRepository<LoyaltySetting,Long>{}

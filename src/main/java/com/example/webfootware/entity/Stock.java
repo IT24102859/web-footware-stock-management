@@ -9,7 +9,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "stocks")
+@Table(name = "stocks", uniqueConstraints=@UniqueConstraint(name="uk_stock_variant_location",columnNames={"variant_id","location_id"}),indexes=@Index(name="ix_stock_location",columnList="location_id"))
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -18,9 +18,16 @@ public class Stock {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "product_id", unique = true)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "product_id")
     private Product product;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "variant_id")
+    private ProductVariant variant;
+
+    @ManyToOne(fetch=FetchType.LAZY) @JoinColumn(name="location_id") private StoreLocation location;
+    @Column(name="storage_bin",length=100) private String storageBin;
 
     @Column(name = "available_quantity")
     private Integer availableQuantity;
@@ -169,7 +176,8 @@ public class Stock {
         int threshold = reorderLevel == null ? 0 : reorderLevel;
         inventoryStatus = availableQuantity == 0 ? StockStatus.OUT_OF_STOCK
                 : availableQuantity <= threshold ? StockStatus.LOW_STOCK : StockStatus.IN_STOCK;
-        BigDecimal unitCost = product != null && product.getCostPrice() != null ? product.getCostPrice() : costPrice;
+        BigDecimal unitCost = variant != null && variant.getCostPrice() != null ? variant.getCostPrice()
+                : product != null && product.getCostPrice() != null ? product.getCostPrice() : costPrice;
         inventoryValue = (unitCost == null ? BigDecimal.ZERO : unitCost)
                 .multiply(BigDecimal.valueOf(availableQuantity));
     }

@@ -8,6 +8,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.*;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -20,6 +21,7 @@ import java.util.*;
 
 @Controller
 @RequestMapping("/management/stocks")
+@PreAuthorize("hasAuthority('STOCK_VIEW')")
 public class StockManagementController {
     private static final Map<String, String> SORTS = Map.of(
             "name", "product.productName", "quantity", "availableQuantity",
@@ -67,20 +69,21 @@ public class StockManagementController {
     @GetMapping("/initial")
     public String initial(Model model, Authentication auth) {
         model.addAttribute("initialStockForm", new InitialStockForm());
-        model.addAttribute("products", service.productsWithoutStock()); addPermissions(model, auth);
+        model.addAttribute("variants", service.variantsWithoutStock()); addPermissions(model, auth);
         return "stock/initial";
     }
 
     @PostMapping("/initial")
+    @PreAuthorize("hasAuthority('STOCK_ADJUST')")
     public String createInitial(@Valid @ModelAttribute InitialStockForm initialStockForm, BindingResult binding,
                                 Model model, Authentication auth, RedirectAttributes redirect) {
-        if (binding.hasErrors()) { model.addAttribute("products", service.productsWithoutStock()); addPermissions(model, auth); return "stock/initial"; }
+        if (binding.hasErrors()) { model.addAttribute("variants", service.variantsWithoutStock()); addPermissions(model, auth); return "stock/initial"; }
         try {
             Stock stock = service.createInitial(initialStockForm, currentUser(auth));
             redirect.addFlashAttribute("success", "Initial stock created successfully");
             return "redirect:/management/stocks/" + stock.getId();
         } catch (RuntimeException ex) {
-            binding.reject("stock.create", ex.getMessage()); model.addAttribute("products", service.productsWithoutStock());
+            binding.reject("stock.create", ex.getMessage()); model.addAttribute("variants", service.variantsWithoutStock());
             addPermissions(model, auth); return "stock/initial";
         }
     }
@@ -98,10 +101,10 @@ public class StockManagementController {
     @GetMapping("/{id}/damaged") public String damageForm(@PathVariable Long id, Model m, Authentication a) { return movementForm(id,m,a,"damaged","Record damaged stock"); }
     @GetMapping("/{id}/restore-damaged") public String restoreForm(@PathVariable Long id, Model m, Authentication a) { return movementForm(id,m,a,"restore-damaged","Restore damaged stock"); }
 
-    @PostMapping("/{id}/add") public String add(@PathVariable Long id, @Valid @ModelAttribute StockMovementForm stockMovementForm, BindingResult b, Model m, Authentication a, RedirectAttributes r) { return movement(id,stockMovementForm,b,m,a,r,"add"); }
-    @PostMapping("/{id}/reduce") public String reduce(@PathVariable Long id, @Valid @ModelAttribute StockMovementForm stockMovementForm, BindingResult b, Model m, Authentication a, RedirectAttributes r) { return movement(id,stockMovementForm,b,m,a,r,"reduce"); }
-    @PostMapping("/{id}/damaged") public String damage(@PathVariable Long id, @Valid @ModelAttribute StockMovementForm stockMovementForm, BindingResult b, Model m, Authentication a, RedirectAttributes r) { return movement(id,stockMovementForm,b,m,a,r,"damaged"); }
-    @PostMapping("/{id}/restore-damaged") public String restore(@PathVariable Long id, @Valid @ModelAttribute StockMovementForm stockMovementForm, BindingResult b, Model m, Authentication a, RedirectAttributes r) { return movement(id,stockMovementForm,b,m,a,r,"restore-damaged"); }
+    @PostMapping("/{id}/add") @PreAuthorize("hasAuthority('STOCK_ADJUST')") public String add(@PathVariable Long id, @Valid @ModelAttribute StockMovementForm stockMovementForm, BindingResult b, Model m, Authentication a, RedirectAttributes r) { return movement(id,stockMovementForm,b,m,a,r,"add"); }
+    @PostMapping("/{id}/reduce") @PreAuthorize("hasAuthority('STOCK_ADJUST')") public String reduce(@PathVariable Long id, @Valid @ModelAttribute StockMovementForm stockMovementForm, BindingResult b, Model m, Authentication a, RedirectAttributes r) { return movement(id,stockMovementForm,b,m,a,r,"reduce"); }
+    @PostMapping("/{id}/damaged") @PreAuthorize("hasAuthority('STOCK_DAMAGE')") public String damage(@PathVariable Long id, @Valid @ModelAttribute StockMovementForm stockMovementForm, BindingResult b, Model m, Authentication a, RedirectAttributes r) { return movement(id,stockMovementForm,b,m,a,r,"damaged"); }
+    @PostMapping("/{id}/restore-damaged") @PreAuthorize("hasAuthority('STOCK_DAMAGE')") public String restore(@PathVariable Long id, @Valid @ModelAttribute StockMovementForm stockMovementForm, BindingResult b, Model m, Authentication a, RedirectAttributes r) { return movement(id,stockMovementForm,b,m,a,r,"restore-damaged"); }
 
     @GetMapping("/{id}/adjust")
     public String adjustmentForm(@PathVariable Long id, Model model, Authentication auth) {
@@ -110,6 +113,7 @@ public class StockManagementController {
     }
 
     @PostMapping("/{id}/adjust")
+    @PreAuthorize("hasAuthority('STOCK_ADJUST')")
     public String adjust(@PathVariable Long id, @Valid @ModelAttribute StockAdjustmentForm stockAdjustmentForm,
                          BindingResult binding, Model model, Authentication auth, RedirectAttributes redirect) {
         if (binding.hasErrors()) { model.addAttribute("stock",service.getInventory(id)); addPermissions(model,auth); return "stock/adjust"; }
@@ -119,6 +123,7 @@ public class StockManagementController {
     }
 
     @PostMapping("/{id}/settings")
+    @PreAuthorize("hasAuthority('STOCK_ADJUST')")
     public String settings(@PathVariable Long id, @Valid @ModelAttribute StockSettingsForm stockSettingsForm,
                            BindingResult binding, Model model, Authentication auth, RedirectAttributes redirect) {
         if(binding.hasErrors()){ model.addAttribute("stock",service.getInventory(id)); addPermissions(model,auth); return "stock/details"; }

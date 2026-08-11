@@ -1,6 +1,7 @@
 package com.example.webfootware.service;
 
 import com.example.webfootware.dto.ProductForm;
+import com.example.webfootware.dto.ProductVariantForm;
 import com.example.webfootware.entity.*;
 import com.example.webfootware.repository.*;
 import org.springframework.data.domain.Page;
@@ -11,7 +12,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.nio.file.*;
-import java.util.Set;
+import java.math.BigDecimal;
+import java.util.*;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -20,19 +22,22 @@ import java.util.regex.Pattern;
 @Transactional
 public class ProductService {
     private static final Pattern CODE = Pattern.compile("PRD-(\\d+)");
+    private static final Pattern VARIANT_CODE = Pattern.compile("VAR-(\\d+)");
     private static final Set<String> IMAGE_TYPES = Set.of("image/png", "image/jpeg", "image/webp", "image/gif");
     private final ProductRepository products;
     private final CategoryRepository categories;
     private final BrandRepository brands;
     private final SupplierRepository suppliers;
+    private final ProductVariantRepository variants;
     private final Path imageDirectory = Path.of("uploads", "products").toAbsolutePath().normalize();
 
     public ProductService(ProductRepository products, CategoryRepository categories,
-                          BrandRepository brands, SupplierRepository suppliers) {
+                          BrandRepository brands, SupplierRepository suppliers, ProductVariantRepository variants) {
         this.products = products;
         this.categories = categories;
         this.brands = brands;
         this.suppliers = suppliers;
+        this.variants = variants;
     }
 
     @Transactional(readOnly = true)
@@ -51,17 +56,17 @@ public class ProductService {
         String code = nextCode();
         apply(product, form, true);
         product.setProductCode(code);
-        product.setSku(trimToNull(form.getSku()) == null ? "SKU-" + code.substring(4) : form.getSku().trim());
-        validateUnique(product, null);
+        applyVariants(product, form.getVariants(), true);
+        mirrorPrimaryVariant(product);
         product.setImagePath(storeImage(image));
         return products.saveAndFlush(product);
     }
 
-    public Product update(Long id, ProductForm form, MultipartFile image) {
+    public synchronized Product update(Long id, ProductForm form, MultipartFile image) {
         Product product = get(id);
         apply(product, form, false);
-        product.setSku(trimToNull(form.getSku()) == null ? product.getSku() : form.getSku().trim());
-        validateUnique(product, id);
+        applyVariants(product, form.getVariants(), false);
+        mirrorPrimaryVariant(product);
         if (image != null && !image.isEmpty()) {
             String previous = product.getImagePath();
             product.setImagePath(storeImage(image));
@@ -104,6 +109,7 @@ public class ProductService {
         form.setReorderLevel(p.getReorderLevel());
         form.setStorageLocation(p.getStorageLocation());
         form.setStatus(p.getStatus());
+        form.setVariants(p.getVariants().stream().map(this::toVariantForm).toList());
         return form;
     }
 
@@ -129,31 +135,148 @@ public class ProductService {
         }
         product.setProductName(form.getProductName().trim());
         product.setDescription(trimToNull(form.getDescription()));
-        product.setBarcode(trimToNull(form.getBarcode()));
         product.setCategory(category);
         product.setBrand(brand);
         product.setSupplier(supplier);
-        product.setSize(trimToNull(form.getSize()));
-        product.setColour(trimToNull(form.getColour()));
         product.setGender(form.getGender());
         product.setFootwearType(form.getFootwearType());
-        product.setCostPrice(form.getCostPrice());
-        product.setSellingPrice(form.getSellingPrice());
-        product.setMinimumStockLevel(form.getMinimumStockLevel());
-        product.setReorderLevel(form.getReorderLevel());
         product.setStorageLocation(trimToNull(form.getStorageLocation()));
         product.setStatus(form.getStatus() == null ? ProductStatus.ACTIVE : form.getStatus());
     }
 
-    private void validateUnique(Product p, Long id) {
-        boolean duplicateSku = id == null ? products.existsBySkuIgnoreCase(p.getSku())
-                : products.existsBySkuIgnoreCaseAndIdNot(p.getSku(), id);
-        if (duplicateSku) throw new IllegalArgumentException("SKU already exists");
-        if (p.getBarcode() != null) {
-            boolean duplicateBarcode = id == null ? products.existsByBarcodeIgnoreCase(p.getBarcode())
-                    : products.existsByBarcodeIgnoreCaseAndIdNot(p.getBarcode(), id);
-            if (duplicateBarcode) throw new IllegalArgumentException("Barcode already exists");
+    private void applyVariants(Product product, List<ProductVariantForm> forms, boolean creating) {
+        if (forms == null || forms.isEmpty()) throw new IllegalArgumentException("Add at least one product variant");
+        Set<String> combinations = new HashSet<>();
+        Set<String> submittedSkus = new HashSet<>();
+        Set<String> submittedBarcodes = new HashSet<>();
+        Set<String> submittedVariantCodes = new HashSet<>();
+        Map<Long, ProductVariant> existing = new HashMap<>();
+        product.getVariants().forEach(v -> existing.put(v.getId(), v));
+
+        for (ProductVariantForm form : forms) {
+            SizeSystem sizeSystem = form.getSizeSystem() == null ? SizeSystem.EU : form.getSizeSystem();
+            BigDecimal sizeValue = positive(form.getSizeValue(), "Variant size");
+            String size = displaySize(sizeSystem, sizeValue);
+            String colour = required(form.getColour(), "Variant colour is required");
+            String combination = sizeSystem + "\u0000" + sizeValue.stripTrailingZeros().toPlainString()
+                    + "\u0000" + colour.toLowerCase(Locale.ROOT);
+            if (!combinations.add(combination)) throw new IllegalArgumentException("Duplicate size and colour combination: " + size + " / " + colour);
+
+            ProductVariant variant;
+            if (form.getId() == null) {
+                variant = new ProductVariant();
+                variant.setProduct(product);
+                String variantCode = nextVariantCode(submittedVariantCodes);
+                variant.setVariantCode(variantCode);
+                submittedVariantCodes.add(variantCode);
+                product.getVariants().add(variant);
+            } else {
+                variant = existing.get(form.getId());
+                if (variant == null) throw new IllegalArgumentException("Invalid product variant selected");
+            }
+            String sku = trimToNull(form.getSku());
+            if (sku == null) sku = generateSku(product.getProductCode(), size, colour, submittedSkus);
+            String barcode = trimToNull(form.getBarcode());
+            if (!submittedSkus.add(sku.toLowerCase(Locale.ROOT))) throw new IllegalArgumentException("Duplicate SKU: " + sku);
+            if (barcode != null && !submittedBarcodes.add(barcode.toLowerCase(Locale.ROOT))) throw new IllegalArgumentException("Duplicate barcode: " + barcode);
+            validateVariantUnique(variant, sku, barcode, sizeSystem, sizeValue, colour, product.getId());
+
+            variant.setSize(size);
+            variant.setSizeSystem(sizeSystem);
+            variant.setSizeValue(sizeValue);
+            variant.setColour(colour);
+            variant.setSku(sku);
+            variant.setBarcode(barcode);
+            BigDecimal costPrice = positive(form.getCostPrice(), "Cost price");
+            BigDecimal sellingPrice = positive(form.getSellingPrice(), "Selling price");
+            if (sellingPrice.compareTo(costPrice) < 0) {
+                throw new IllegalArgumentException("Selling price cannot be lower than cost price");
+            }
+            variant.setCostPrice(costPrice);
+            variant.setSellingPrice(sellingPrice);
+            variant.setMinimumStockLevel(nonNegative(form.getMinimumStockLevel(), "Minimum stock level"));
+            variant.setReorderLevel(nonNegative(form.getReorderLevel(), "Reorder level"));
+            variant.setStorageLocation(trimToNull(form.getStorageLocation()));
+            variant.setStatus(form.getStatus() == null ? ProductStatus.ACTIVE : form.getStatus());
+            if (!creating) variant.setLegacyMigrated(variant.isLegacyMigrated());
         }
+    }
+
+    private void validateVariantUnique(ProductVariant variant, String sku, String barcode,
+                                       SizeSystem sizeSystem, BigDecimal sizeValue, String colour, Long productId) {
+        boolean duplicateSku = variant.getId() == null ? variants.existsBySkuIgnoreCase(sku)
+                : variants.existsBySkuIgnoreCaseAndIdNot(sku, variant.getId());
+        if (duplicateSku) throw new IllegalArgumentException("SKU already exists: " + sku);
+        if (barcode != null) {
+            boolean duplicateBarcode = variant.getId() == null ? variants.existsByBarcodeIgnoreCase(barcode)
+                    : variants.existsByBarcodeIgnoreCaseAndIdNot(barcode, variant.getId());
+            if (duplicateBarcode) throw new IllegalArgumentException("Barcode already exists: " + barcode);
+        }
+        if (productId != null) {
+            boolean duplicateCombination = variant.getId() == null
+                    ? variants.existsByProductIdAndSizeSystemAndSizeValueAndColourIgnoreCase(productId, sizeSystem, sizeValue, colour)
+                    : variants.existsByProductIdAndSizeSystemAndSizeValueAndColourIgnoreCaseAndIdNot(productId, sizeSystem, sizeValue, colour, variant.getId());
+            if (duplicateCombination) throw new IllegalArgumentException("This size and colour combination already exists");
+        }
+    }
+
+    private void mirrorPrimaryVariant(Product product) {
+        ProductVariant primary = product.getVariants().get(0);
+        product.setSku(primary.getSku());
+        product.setBarcode(primary.getBarcode());
+        product.setSize(primary.getSize());
+        product.setColour(primary.getColour());
+        product.setCostPrice(primary.getCostPrice());
+        product.setSellingPrice(primary.getSellingPrice());
+        product.setMinimumStockLevel(primary.getMinimumStockLevel());
+        product.setReorderLevel(primary.getReorderLevel());
+    }
+
+    private ProductVariantForm toVariantForm(ProductVariant variant) {
+        ProductVariantForm form = new ProductVariantForm();
+        form.setId(variant.getId()); form.setVariantCode(variant.getVariantCode());
+        form.setSizeSystem(variant.getSizeSystem()); form.setSizeValue(variant.getSizeValue());
+        form.setSize(variant.getSize()); form.setColour(variant.getColour());
+        form.setSku(variant.getSku()); form.setBarcode(variant.getBarcode()); form.setCostPrice(variant.getCostPrice());
+        form.setSellingPrice(variant.getSellingPrice()); form.setMinimumStockLevel(variant.getMinimumStockLevel());
+        form.setReorderLevel(variant.getReorderLevel()); form.setStorageLocation(variant.getStorageLocation());
+        form.setStatus(variant.getStatus());
+        return form;
+    }
+
+    private String generateSku(String code, String size, String colour, Set<String> reserved) {
+        String base = (code + "-" + size + "-" + colour).toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]+", "-").replaceAll("(^-|-$)", "");
+        String candidate = base;
+        int suffix = 2;
+        while (variants.existsBySkuIgnoreCase(candidate) || reserved.contains(candidate.toLowerCase(Locale.ROOT))) candidate = base + "-" + suffix++;
+        return candidate;
+    }
+
+    private String required(String value, String message) {
+        String normalized = trimToNull(value);
+        if (normalized == null) throw new IllegalArgumentException(message);
+        return normalized;
+    }
+
+    private BigDecimal nonNegative(BigDecimal value, String label) {
+        if (value == null || value.signum() < 0) throw new IllegalArgumentException(label + " cannot be negative");
+        return value;
+    }
+
+    private BigDecimal positive(BigDecimal value, String label) {
+        if (value == null || value.signum() <= 0) {
+            throw new IllegalArgumentException(label + " must be greater than zero");
+        }
+        return value.stripTrailingZeros();
+    }
+
+    private String displaySize(SizeSystem system, BigDecimal value) {
+        return system + " " + value.stripTrailingZeros().toPlainString();
+    }
+
+    private Integer nonNegative(Integer value, String label) {
+        if (value == null || value < 0) throw new IllegalArgumentException(label + " cannot be negative");
+        return value;
     }
 
     private String nextCode() {
@@ -161,9 +284,26 @@ public class ProductService {
                 .map(Product::getProductCode).map(this::increment).orElse("PRD-0001");
     }
 
+    private String nextVariantCode(Set<String> reserved) {
+        String candidate = variants.findTopByVariantCodeStartingWithOrderByVariantCodeDesc("VAR-")
+                .map(ProductVariant::getVariantCode)
+                .map(code -> increment(code, VARIANT_CODE, "VAR-", 6))
+                .orElse("VAR-000001");
+        while (reserved.contains(candidate)) {
+            candidate = increment(candidate, VARIANT_CODE, "VAR-", 6);
+        }
+        return candidate;
+    }
+
     private String increment(String current) {
         Matcher matcher = CODE.matcher(current == null ? "" : current.trim());
         return matcher.matches() ? String.format("PRD-%04d", Integer.parseInt(matcher.group(1)) + 1) : "PRD-0001";
+    }
+
+    private String increment(String current, Pattern pattern, String prefix, int width) {
+        Matcher matcher = pattern.matcher(current == null ? "" : current.trim());
+        return matcher.matches() ? prefix + String.format("%0" + width + "d", Integer.parseInt(matcher.group(1)) + 1)
+                : prefix + String.format("%0" + width + "d", 1);
     }
 
     private String storeImage(MultipartFile file) {

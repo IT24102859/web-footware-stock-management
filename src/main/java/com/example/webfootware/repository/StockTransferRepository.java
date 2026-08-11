@@ -1,0 +1,1 @@
+package com.example.webfootware.repository;import com.example.webfootware.entity.StockTransfer;import org.springframework.data.jpa.repository.JpaRepository;import java.util.*;public interface StockTransferRepository extends JpaRepository<StockTransfer,Long>{Optional<StockTransfer> findTopByTransferNumberStartingWithOrderByTransferNumberDesc(String prefix);}

@@ -278,12 +278,12 @@
 
         function viewPurchaseDetails(purchaseId) {
             // This would open a modal or navigate to purchase details
-            alert('Purchase details for ID: ' + purchaseId);
+            window.appFeedback.info('Purchase details for ID: ' + purchaseId);
         }
 
         function printPurchase(purchaseId) {
             // This would open print dialog for purchase order
-            alert('Print purchase order for ID: ' + purchaseId);
+            window.appFeedback.info('Preparing purchase order ' + purchaseId + ' for printing.');
         }
 
         // Auto-hide alerts after 5 seconds

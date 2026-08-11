@@ -24,6 +24,11 @@ public class SalesItem {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "stock_id", nullable = false)
     private Stock stock;
+    @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name="variant_id") private ProductVariant productVariant;
+    @Column(length=255) private String productNameSnapshot;
+    @Column(length=100) private String skuSnapshot;
+    @Column(length=50) private String sizeSnapshot;
+    @Column(length=100) private String colourSnapshot;
     
     @Column(nullable = false)
     private Integer quantity;
@@ -36,5 +41,9 @@ public class SalesItem {
 
     @Column(name = "cost_price_snapshot", precision = 12, scale = 2)
     private BigDecimal costPriceSnapshot;
+    @Column(precision=12,scale=2) private BigDecimal discountAmount = BigDecimal.ZERO;
+    @Column(precision=12,scale=2) private BigDecimal promotionDiscountAmount = BigDecimal.ZERO;
+    @Column(precision=12,scale=2) private BigDecimal taxAmount = BigDecimal.ZERO;
+    @Column(precision=12,scale=2) private BigDecimal lineTotal;
 }
 

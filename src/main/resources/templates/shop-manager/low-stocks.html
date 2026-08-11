@@ -315,7 +315,7 @@
 
         function viewStockDetails(stockId) {
             // This would open a modal or navigate to stock details
-            alert('Stock details for ID: ' + stockId);
+            window.appFeedback.info('Stock details for ID: ' + stockId);
         }
     </script>
     <script th:src="@{/js/premium-ui.js}"></script>

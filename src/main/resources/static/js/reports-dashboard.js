@@ -3,9 +3,13 @@
   const definitions = {
     salesTrend: { type: 'line' },
     revenueProfit: { type: 'bar' },
-    categoryDistribution: { type: 'doughnut' },
+    inventoryDistribution: { type: 'doughnut' },
     purchaseTrend: { type: 'line' },
-    topProducts: { type: 'bar', horizontal: true }
+    topProducts: { type: 'bar', horizontal: true },
+    topSizes: { type: 'bar' },
+    topColours: { type: 'doughnut' },
+    paymentMethods: { type: 'doughnut' },
+    customerType: { type: 'doughnut' }
   };
 
   Object.entries(definitions).forEach(([name, definition]) => {
@@ -48,6 +52,18 @@
   });
 
   document.querySelector('[data-report-refresh]')?.addEventListener('click', () => window.location.reload());
+  document.querySelectorAll('[data-date-range]').forEach(button => button.addEventListener('click', () => {
+    const form = button.closest('form');
+    const end = new Date();
+    const start = new Date(end);
+    if (button.dataset.dateRange === 'month') start.setDate(1);
+    if (button.dataset.dateRange === '30') start.setDate(end.getDate() - 29);
+    if (button.dataset.dateRange === 'year') { start.setMonth(0); start.setDate(1); }
+    const localDate = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    form.elements.fromDate.value = localDate(start);
+    form.elements.toDate.value = localDate(end);
+    form.requestSubmit();
+  }));
   const launcher = document.querySelector('[data-report-launcher]');
   launcher?.addEventListener('submit', event => {
     event.preventDefault();
