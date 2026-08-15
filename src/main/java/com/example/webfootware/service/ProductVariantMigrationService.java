@@ -37,8 +37,10 @@ public class ProductVariantMigrationService implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        removeLegacyOneStockPerProductConstraint();
-        createNullableBarcodeIndex();
+        if (isSqlServer()) {
+            removeLegacyOneStockPerProductConstraint();
+            createNullableBarcodeIndex();
+        }
         int created = 0;
         int linked = 0;
         int movementsLinked = 0;
@@ -67,10 +69,18 @@ public class ProductVariantMigrationService implements ApplicationRunner {
             }
         }
         variants.flush();
-        createVariantIndexes();
+        if (isSqlServer()) createVariantIndexes();
         if (created > 0 || linked > 0 || movementsLinked > 0) {
             log.info("Product variant migration completed: {} legacy variants created, {} stock records linked, {} movements linked",
                     created, linked, movementsLinked);
+        }
+    }
+
+    private boolean isSqlServer() {
+        try (var connection = java.util.Objects.requireNonNull(jdbc.getDataSource()).getConnection()) {
+            return connection.getMetaData().getDatabaseProductName().toLowerCase().contains("microsoft sql server");
+        } catch (java.sql.SQLException ex) {
+            throw new IllegalStateException("Unable to identify the configured database", ex);
         }
     }
 

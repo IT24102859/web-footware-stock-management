@@ -129,8 +129,8 @@
                                     <a th:href="@{/it-technician/suppliers/details/{id}(id=${supplier.id})}" class="btn btn-sm btn-outline-info"><i class="fas fa-eye"></i></a>
                                     <a th:href="@{/it-technician/suppliers/edit/{id}(id=${supplier.id})}" class="btn btn-sm btn-outline-primary"><i class="fas fa-edit"></i></a>
                                     <form th:action="@{/it-technician/suppliers/status/{id}(id=${supplier.id})}" method="post" class="d-inline">
-                                        <input type="hidden" name="status" th:value="${supplier.status == T(com.example.webfootware.entity.SupplierStatus).ACTIVE ? 'INACTIVE' : 'ACTIVE'}">
-                                        <button type="submit" class="btn btn-sm btn-outline-warning" th:title="${supplier.status == T(com.example.webfootware.entity.SupplierStatus).ACTIVE ? 'Deactivate' : 'Activate'}"><i class="fas fa-power-off"></i></button>
+                                        <input type="hidden" name="status" th:value="${supplier.status.name() == 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'}">
+                                        <button type="submit" class="btn btn-sm btn-outline-warning" th:title="${supplier.status.name() == 'ACTIVE' ? 'Deactivate' : 'Activate'}"><i class="fas fa-power-off"></i></button>
                                     </form>
                                     <form th:action="@{/it-technician/suppliers/status/{id}(id=${supplier.id})}" method="post" class="d-inline">
                                         <input type="hidden" name="status" value="BLOCKED">

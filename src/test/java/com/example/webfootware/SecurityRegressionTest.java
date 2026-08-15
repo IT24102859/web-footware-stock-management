@@ -30,8 +30,10 @@ class SecurityRegressionTest {
 
     @Test
     @WithMockUser(roles = "IT_TECHNICIAN")
-    void stateChangingRequestWithoutCsrfIsRejected() throws Exception {
-        mvc.perform(post("/management/products/999999/status").param("status", "ACTIVE"))
+    void stateChangingRequestWithInvalidCsrfIsRejected() throws Exception {
+        mvc.perform(post("/management/products/999999/status")
+                        .with(csrf().useInvalidToken())
+                        .param("status", "ACTIVE"))
                 .andExpect(status().isForbidden());
     }
 
@@ -40,5 +42,14 @@ class SecurityRegressionTest {
         mvc.perform(get("/access-denied").with(csrf()))
                 .andExpect(status().isForbidden())
                 .andExpect(view().name("error/403"));
+    }
+
+    @Test
+    @WithMockUser(authorities = {"SETTINGS_VIEW", "SETTINGS_EDIT"})
+    void settingsPageRenders() throws Exception {
+        mvc.perform(get("/settings"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("settings/index"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Business Settings")));
     }
 }
